@@ -1,0 +1,168 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { Foot } from '../../../components/Foot.tsx';
+import { People } from '../../../components/People.tsx';
+import { SearchBar } from '../../../components/SearchBar.tsx';
+import { clock, hour, LEVEL_TEXT, levelRank, people, type Live, type LiveResult } from '../../../lib/crowd.ts';
+import type { Place } from '../../../lib/places.ts';
+import { hrefOf, nearbyFun, placeBySlug, shortName } from '../../../lib/search.ts';
+import { getLive } from '../../../lib/seoul.ts';
+
+export const dynamic = 'force-dynamic';
+
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ from?: string | string[] }> };
+
+const find = async (params: Props['params']) => {
+  try {
+    return placeBySlug(decodeURIComponent((await params).slug));
+  } catch {
+    return undefined;
+  }
+};
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const place = await find(params);
+  if (!place) return {};
+  const name = shortName(place);
+  const title = `${name} 지금 사람 많아요? 현재 인원과 미세먼지`;
+  const description = `${name}에 지금 대략 몇 명 있는지, 언제 덜 붐비는지, 초미세먼지는 어떤지 서울시 실시간 자료로 알려드려요.`;
+  return { title, description, alternates: { canonical: hrefOf(place) }, openGraph: { title, description, url: hrefOf(place) } };
+}
+
+const WHY: Record<Exclude<LiveResult, { ok: true }>['reason'], string> = {
+  'no-key': '서울시 자료에 아직 연결하지 않았어요. 짐작한 숫자는 보여드리지 않아요.',
+  'wrong-place': '서울시가 다른 곳의 값을 보내왔어요. 틀린 숫자라서 보여드리지 않아요.',
+  empty: '서울시 자료에 이곳의 지금 값이 비어 있어요. 조금 뒤에 다시 열어 주세요.',
+  old: '서울시 자료가 한동안 새로 올라오지 않았어요. 오래된 숫자는 보여드리지 않아요.',
+  failed: '서울시 자료를 불러오지 못했어요. 조금 뒤에 다시 열어 주세요.',
+};
+
+/** 앞으로 12시간 중 사람이 가장 적은 때. 지금보다 뚜렷하게 적을 때만 알린다. */
+function quieter(live: Live) {
+  const best = live.forecast.reduce<Live['forecast'][number] | undefined>((a, f) => (!a || f.max < a.max ? f : a), undefined);
+  return best && best.max < live.min * 0.85 ? best : undefined;
+}
+const busiest = (live: Live) =>
+  live.forecast.reduce<Live['forecast'][number] | undefined>((a, f) => (!a || f.max > a.max ? f : a), undefined);
+
+async function LessCrowded({ place, live }: { place: Place; live: Live }) {
+  const near = nearbyFun(place, 4);
+  const all = await Promise.all(near.map(async (n) => ({ ...n, result: await getLive(n.place) })));
+  const known = all.filter((n) => n.result.ok);
+  const best = known
+    .map((n) => ({ ...n, live: (n.result as { live: Live }).live }))
+    .filter((n) => levelRank(n.live.level) < levelRank(live.level))
+    .sort((a, b) => levelRank(a.live.level) - levelRank(b.live.level) || a.km - b.km)[0];
+  if (!best) return <>{known.length ? '가까운 곳도 비슷하게 붐벼요' : '가까운 곳 값을 못 불러왔어요'}</>;
+  return (
+    <>
+      <b><Link href={hrefOf(best.place)} prefetch={false}>{shortName(best.place)}</Link></b>
+      <small>{best.live.level}, 약 {people(best.live.min)}. 직선거리 {best.km.toFixed(1)}km</small>
+    </>
+  );
+}
+
+async function LiveView({ place }: { place: Place }) {
+  const result = await getLive(place);
+  if (!result.ok) {
+    return (
+      <>
+        <section className="ground quiet">
+          <div className="wrap live">
+            <div className="unknown" aria-hidden="true">?</div>
+            <p className="big">지금은 몇 명인지 몰라요</p>
+            <p>{WHY[result.reason]}{result.at ? ` 마지막 값은 ${clock(result.at)}에 잰 거예요.` : ''}</p>
+          </div>
+        </section>
+      </>
+    );
+  }
+  const { live } = result;
+  const less = quieter(live);
+  const most = busiest(live);
+  return (
+    <>
+      <section className="ground" style={{ paddingTop: 0 }}>
+        <div className="wrap live">
+          <People level={live.level} />
+          <p className="big">약 {people(live.min)} 있어요</p>
+          <p>
+            {LEVEL_TEXT[live.level]}. {people(live.min)}에서 {people(live.max)} 사이로 추정한 값이고,{' '}
+            {clock(live.at)}에 쟀어요.
+            {live.replaced && ' 서울시가 빈 값을 채워 넣은 숫자예요.'}
+          </p>
+        </div>
+      </section>
+      <div className="wrap">
+        <dl className="facts">
+          <div>
+            <dt>초미세먼지</dt>
+            <dd>
+              {live.dust ? (
+                <><b>{live.dust.label} {live.dust.value}</b><small>{clock(live.dust.at)} 기준</small></>
+              ) : '지금 값이 비어 있어요'}
+            </dd>
+          </div>
+          <div>
+            <dt>덜 붐빌 때</dt>
+            <dd>
+              {less ? (
+                <><b>{hour(less.at)}</b><small>약 {people(less.min)}으로 줄 거라고 예측해요</small></>
+              ) : live.forecast.length ? '앞으로 12시간 중 지금이 적은 편이에요' : '예측 자료가 없어요'}
+            </dd>
+          </div>
+          {most && most.min > live.max && (
+            <div>
+              <dt>가장 붐빌 때</dt>
+              <dd><b>{hour(most.at)}</b><small>약 {people(most.min)}까지 늘 거라고 예측해요</small></dd>
+            </div>
+          )}
+          {live.level !== '여유' && (
+            <div>
+              <dt>가까운 덜 붐비는 곳</dt>
+              <dd><Suspense fallback="찾는 중"><LessCrowded place={place} live={live} /></Suspense></dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </>
+  );
+}
+
+export default async function PlacePage({ params, searchParams }: Props) {
+  const place = await find(params);
+  if (!place) notFound();
+  const { from } = await searchParams;
+  const inside = place.inside.find((n) => n === from);
+  const name = shortName(place);
+  return (
+    <>
+      <SearchBar value={inside ?? name} />
+      <main>
+        <div className="ground" style={{ paddingBottom: 14 }}>
+          <div className="wrap">
+            <h1>{inside ?? name}</h1>
+            {inside && <p className="lead">{inside}만 따로 잰 값은 없어서, {name} 일대의 사람 수를 보여드려요.</p>}
+          </div>
+        </div>
+        <Suspense
+          fallback={
+            <section className="ground" style={{ paddingTop: 0 }}>
+              <div className="wrap live"><p className="big">지금 사람 수를<br />불러오고 있어요</p></div>
+            </section>
+          }
+        >
+          <LiveView place={place} />
+        </Suspense>
+        <div className="wrap">
+          <a className="button" href={`https://map.naver.com/p/search/${encodeURIComponent(inside ?? name)}`} target="_blank" rel="noreferrer">
+            지도에서 가는 길 보기
+          </a>
+        </div>
+      </main>
+      <Foot />
+    </>
+  );
+}
