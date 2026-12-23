@@ -16,7 +16,7 @@ export function Hours({ live }: { live: Pick<Live, 'level' | 'min' | 'max' | 'at
   return (
     <div className="hours">
       <p className="big" aria-live="polite">
-        {i === 0 ? (live.min ? `${about(live)} 있어요` : `${about(live)}예요`) : `${hour(on.at)}엔 ${about(on)}`}
+        {i === 0 ? (live.min ? `${about(live)} 있어요` : `${about(live)}예요`) : <>{hour(on.at)}엔 <span>{about(on)}</span></>}
       </p>
       <p>
         {i === 0

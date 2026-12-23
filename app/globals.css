@@ -56,6 +56,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 
 .explorer { padding-block: 16px 26px; }
 .now { margin-top: 20px; font-size: clamp(21px, 6vw, 28px); font-weight: 900; line-height: 1.35; }
+.now span, .big span { white-space: nowrap; }
 .now i { display: inline-block; width: .72em; height: .72em; margin-right: .28em; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--l3); }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
 .chips::-webkit-scrollbar { display: none; }

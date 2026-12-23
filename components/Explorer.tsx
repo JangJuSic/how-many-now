@@ -109,7 +109,7 @@ export function Explorer({ dots, themes, start, now }: Props) {
         {top && (
           <p className="now">
             <i className={LEVEL_CLASS[top.value.level]} />
-            {at === null ? '지금 사람이 가장 많은 곳은' : `${when}에 가장 많을 곳은`}<br />{nameOf(top)}, {about(top.value)}
+            {at === null ? '지금 사람이 가장 많은 곳은' : `${when}에 가장 많을 곳은`}<br />{nameOf(top)}, <span>{about(top.value)}</span>
           </p>
         )}
 
