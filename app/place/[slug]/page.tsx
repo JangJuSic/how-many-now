@@ -10,7 +10,6 @@ import { about, clock, hour, levelRank, type Live, type LiveResult } from '../..
 import type { Place } from '../../../lib/places.ts';
 import { hrefOf, nearbyFun, placeBySlug, shortName, slugOf } from '../../../lib/search.ts';
 import { getLive } from '../../../lib/seoul.ts';
-import { skyAt } from '../../../lib/sky.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -88,7 +87,7 @@ async function LiveView({ place }: { place: Place }) {
   const { weather } = live;
   return (
     <>
-      <section className="hero" data-sky={skyAt(Date.now())}>
+      <section className="hero">
         <div className="wrap"><Hours live={live} /></div>
       </section>
       <div className="wrap">
@@ -179,7 +178,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
         </div>
         <Suspense
           fallback={
-            <section className="hero" data-sky={skyAt(Date.now())}>
+            <section className="hero">
               <div className="wrap"><p className="big">지금 사람 수를<br />불러오고 있어요</p></div>
             </section>
           }

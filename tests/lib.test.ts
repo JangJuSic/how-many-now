@@ -5,7 +5,6 @@ import { about, parseLive, people, clock } from '../lib/crowd.ts';
 import { exactMatch, nearbyFun, partialMatches, placeBySlug, slugOf } from '../lib/search.ts';
 import { countPicks, weekLabel } from '../lib/questions.ts';
 import { PLACES } from '../lib/places.ts';
-import { skyAt } from '../lib/sky.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-24T06:33:00+09:00');
@@ -92,10 +91,4 @@ test('온라인과 끝난 행사는 빼고, 먼저 끝나는 것부터 보여준
   d.CITYDATA.EVENT_STTS[1].URL = 'javascript:alert(1)';
   const bad = parseLive(d, NAME, now);
   assert.ok(bad.ok && bad.live.events.length === 1);
-});
-
-test('낮과 밤이 서울시가 알린 일출 07:44, 일몰 17:19와 맞는다', () => {
-  const sky = (t: string) => skyAt(Date.parse(`2026-12-24T${t}:00+09:00`));
-  assert.deepEqual(['07:38', '07:50', '12:00', '17:13', '17:25', '23:00'].map(sky), ['night', 'day', 'day', 'day', 'night', 'night']);
-  assert.equal(skyAt(Date.parse('2027-06-21T19:30:00+09:00')), 'day');
 });

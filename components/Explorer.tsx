@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { about, clock, crowdAt, hour, levelRank, LEVELS, type Crowd, type Level } from '../lib/crowd.ts';
 import { HAN_RIVER, MAP, radius, SEOUL } from '../lib/map.ts';
-import { skyAt } from '../lib/sky.ts';
 import { useSaved } from './saved.ts';
 
 export type Dot = { slug: string; name: string; x: number; y: number; crowd: Crowd };
@@ -55,7 +54,7 @@ export function Explorer({ dots, themes, start, now }: Props) {
   const active = theme ? shown.filter((d) => picks.has(d.slug)) : shown;
   const calm = [...active].sort((a, b) => levelRank(a.value.level) - levelRank(b.value.level) || a.value.max - b.value.max);
   const order = busy ? [...calm].reverse() : calm;
-  const top = calm[calm.length - 1];
+  const top = [...active].sort((a, b) => b.value.max - a.value.max)[0];
   const pick = shown.find((d) => d.slug === picked);
   const nameOf = (d: Dot) => picks.get(d.slug)?.name ?? d.name;
   const mine = shown.filter((d) => saved.has(d.slug));
@@ -94,7 +93,7 @@ export function Explorer({ dots, themes, start, now }: Props) {
   const oldest = Math.min(...dots.map((d) => d.crowd.at));
 
   return (
-    <div className="explorer" data-sky={skyAt(at ?? now)}>
+    <div className="explorer">
       <div className="wrap">
         {themes.length > 0 && (
           <nav className="chips" aria-label="어떤 날이에요?">
@@ -110,7 +109,7 @@ export function Explorer({ dots, themes, start, now }: Props) {
         {top && (
           <p className="now">
             <i className={LEVEL_CLASS[top.value.level]} />
-            {when} 가장 {at === null ? '붐비는' : '붐빌'} 곳은<br />{nameOf(top)}, {about(top.value)}
+            {when} 사람이 가장 {at === null ? '많은' : '많을'} 곳은<br />{nameOf(top)}, {about(top.value)}
           </p>
         )}
 

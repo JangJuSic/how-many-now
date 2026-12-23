@@ -3,7 +3,6 @@ import { getPicks } from '../lib/genrank.ts';
 import { QUESTIONS, type Picks, type Question } from '../lib/questions.ts';
 import { placeBySlug, shortName, slugOf } from '../lib/search.ts';
 import { getMap } from '../lib/seoul.ts';
-import { skyAt } from '../lib/sky.ts';
 import { Explorer, type Dot, type Theme } from './Explorer.tsx';
 
 const themeOf = (q: Question, data: Picks): Theme => {
@@ -22,7 +21,7 @@ export async function Seoul({ start }: { start?: string }) {
   const themes = QUESTIONS.flatMap((q, i) => (data[i] ? [themeOf(q, data[i])] : []));
   if (!spots.length) {
     return (
-      <div className="explorer" data-sky={skyAt(Date.now())}>
+      <div className="explorer">
         <div className="wrap list">
           <h2>지금은 지도 값을 못 불러왔어요</h2>
           <p>서울시 자료가 잠깐 안 와요. 조금 뒤에 다시 열거나, 위에서 장소 이름으로 찾아 주세요.</p>
@@ -39,7 +38,7 @@ export async function Seoul({ start }: { start?: string }) {
 
 export function SeoulWaiting() {
   return (
-    <div className="explorer" data-sky={skyAt(Date.now())}>
+    <div className="explorer">
       <div className="wrap">
         <svg className="map" viewBox={`0 0 ${MAP.width} ${MAP.height}`} aria-hidden="true">
           <polygon className="land" points={SEOUL} />

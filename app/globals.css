@@ -1,36 +1,19 @@
 :root {
   --ink: #15181a;
-    --quiet: #edf0f1;
-  --line: #dadee0;
-  --soft: #4c5357;
-}
-
-/* 붐비는 단계 색. 낮과 밤에 각각 바탕과의 대비를 확인한 값이다. */
-[data-sky] {
+  --text: var(--ink);
   --ground: #fff;
   --land: #edf0f1;
   --river: #9fcfe6;
-  --text: #15181a;
-  --rule: rgb(21 24 26 / 22%);
+  /* 붐비는 단계 색. 지도 바탕(--land)과의 대비를 확인한 값이다. */
   --l0: #ee7f41;
   --l1: #d9531f;
   --l2: #ab3018;
   --l3: #66140e;
-  background: var(--ground);
-  color: var(--text);
-  transition: background-color .5s, color .5s;
+  --quiet: #edf0f1;
+  --line: #dadee0;
+  --soft: #4c5357;
 }
-[data-sky='night'] {
-  --ground: #14171a;
-  --land: #23282c;
-  --river: #345f7a;
-  --text: #fdf3ec;
-  --rule: rgb(253 243 236 / 24%);
-  --l0: #8a4a36;
-  --l1: #bd6547;
-  --l2: #f08a63;
-  --l3: #ffc7ab;
-}
+
 .l0 { --c: var(--l0); } .l1 { --c: var(--l1); } .l2 { --c: var(--l2); } .l3 { --c: var(--l3); }
 * { box-sizing: border-box; }
 body {
