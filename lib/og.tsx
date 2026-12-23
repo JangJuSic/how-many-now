@@ -10,7 +10,7 @@ export async function ogImage(top: string, bottom: string) {
   const [korean, latin] = await Promise.all([font('gothic-a1-korean-900-normal.woff'), font('gothic-a1-latin-900-normal.woff')]);
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', background: '#ffd43b', color: '#17130a', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 72, fontFamily: 'Latin, Korean', fontWeight: 900, wordBreak: 'keep-all' }}>
+      <div style={{ width: '100%', height: '100%', background: '#1f7050', color: '#fff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 72, fontFamily: 'Latin, Korean', fontWeight: 900, wordBreak: 'keep-all' }}>
         <div style={{ fontSize: 40 }}>지금 몇 명</div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: top.length > 12 ? 84 : 112, lineHeight: 1.15 }}>{top}</div>

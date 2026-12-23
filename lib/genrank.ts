@@ -16,7 +16,7 @@ const load = unstable_cache(
     if (!picks) throw new Error('GenRank 답변이 비어 있음');
     return picks;
   },
-  ['genrank-picks'],
+  ['genrank-picks-2'],
   // 지수는 주 1회 바뀐다. 새 주가 나온 날 안에 반영되도록 6시간마다 확인한다.
   { revalidate: 6 * 60 * 60 },
 );

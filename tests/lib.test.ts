@@ -60,6 +60,8 @@ test('121곳의 주소가 겹치지 않고 되돌아온다', () => {
 test('이름과 다른 이름으로 찾고, 없는 곳은 넘겨짚지 않는다', () => {
   assert.equal(exactMatch('서울 숲')?.place.name, '서울숲공원');
   assert.deepEqual([exactMatch('N서울타워')?.place.name, exactMatch('N서울타워')?.from], ['남산공원', 'N서울타워']);
+  assert.equal(exactMatch('별마당 도서관 (Starfield Library)')?.from, '별마당 도서관');
+  assert.equal(exactMatch('아르떼뮤지엄 (여러 지점)'), undefined);
   assert.equal(exactMatch('불국사'), undefined);
   assert.equal(partialMatches('불국사').length, 0);
   assert.ok(partialMatches('한강').length >= 8);

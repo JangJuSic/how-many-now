@@ -1,18 +1,19 @@
 :root {
-  --ink: #17130a;
-  --yellow: #ffd43b;
-  --quiet: #ebe7da;
-  --line: #d9d4c4;
-  --soft: #57513f;
+  --ink: #10201a;
+  --top: #1f7050;
+  --on-top: #fff;
+  --quiet: #e6ece8;
+  --line: #cfd9d3;
+  --soft: #46554d;
 }
 
 /* 붐비는 단계 색. 낮과 밤에 각각 바탕과의 대비를 확인한 값이다. */
 [data-sky] {
-  --ground: #ffe680;
-  --land: #fffdf5;
-  --river: #a9d4ea;
-  --text: #17130a;
-  --rule: rgb(23 19 10 / 22%);
+  --ground: #d9ecdf;
+  --land: #fbfefb;
+  --river: #9fcfe6;
+  --text: #10201a;
+  --rule: rgb(16 32 26 / 22%);
   --l0: #f2894e;
   --l1: #dd5a2b;
   --l2: #b0341a;
@@ -22,15 +23,15 @@
   transition: background-color .5s, color .5s;
 }
 [data-sky='night'] {
-  --ground: #10131f;
-  --land: #1c2133;
-  --river: #2f5674;
-  --text: #fff6d8;
-  --rule: rgb(255 246 216 / 24%);
-  --l0: #7d6420;
-  --l1: #a98a2c;
-  --l2: #d6b040;
-  --l3: #ffe27a;
+  --ground: #0e1815;
+  --land: #1b2b28;
+  --river: #2f5d68;
+  --text: #fdf3ec;
+  --rule: rgb(253 243 236 / 24%);
+  --l0: #8a4a36;
+  --l1: #bd6547;
+  --l2: #f08a63;
+  --l3: #ffc7ab;
 }
 .l0 { --c: var(--l0); } .l1 { --c: var(--l1); } .l2 { --c: var(--l2); } .l3 { --c: var(--l3); }
 * { box-sizing: border-box; }
@@ -55,7 +56,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .page { min-height: 100dvh; display: flex; flex-direction: column; }
 .wrap { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 20px; }
 
-.top { background: var(--yellow); }
+.top { background: var(--top); color: var(--on-top); }
+.top :focus-visible { outline-color: var(--on-top); }
 .search { padding-block: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
 .brand { font-size: 15px; font-weight: 900; text-decoration: none; align-self: flex-start; padding: 4px 0; }
 .search h1 { font-size: clamp(27px, 8.2vw, 42px); margin-bottom: 6px; }
@@ -66,7 +68,7 @@ ul { list-style: none; margin: 0; padding: 0; }
   border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink);
   font: inherit; font-size: 17px;
 }
-.search input::placeholder { color: #5f5a4c; }
+.search input::placeholder { color: #56625c; }
 .search button {
   height: 50px; padding: 0 20px; border: 0; border-radius: 10px;
   background: var(--ink); color: #fff; font-size: 16px; font-weight: 700;
@@ -133,7 +135,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .num small { display: block; font-size: 14px; font-weight: 500; }
 .rows a:hover strong { text-decoration: underline; }
 
-.ground { background: var(--yellow); padding-block: 26px; }
+.ground { background: #d9ecdf; padding-block: 26px; }
 .ground.quiet { background: var(--quiet); }
 .ground h1, .place h1 { font-size: clamp(27px, 8.2vw, 40px); }
 .lead { font-size: 16px; margin-top: 8px; }

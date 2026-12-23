@@ -27,7 +27,9 @@ export function exactMatch(query: string): Match | undefined {
     const from = p.inside.find((a) => flat(a) === q);
     if (from) return { place: p, from };
   }
-  return undefined;
+  // "코엑스 (쇼핑몰)"처럼 괄호로 설명을 붙인 이름은 괄호를 빼고 한 번 더 찾는다.
+  const bare = query.replace(/\s*\([^)]*\)/g, '').trim();
+  return bare && bare !== query.trim() ? exactMatch(bare) : undefined;
 }
 
 export function partialMatches(query: string): Match[] {
