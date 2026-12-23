@@ -17,7 +17,6 @@ const SHOWN = 5;
 type Props = { dots: Dot[]; themes: Theme[]; start?: string; now: number };
 
 export function Explorer({ dots, themes, start, now }: Props) {
-  const [key, setKey] = useState(start);
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -48,7 +47,7 @@ export function Explorer({ dots, themes, start, now }: Props) {
     return () => clearInterval(timer);
   }, [playing, steps.length]);
 
-  const theme = themes.find((t) => t.key === key);
+  const theme = themes.find((t) => t.key === start);
   const picks = useMemo(() => new Map(theme?.picks.map((p) => [p.slug, p])), [theme]);
   const shown = dots
     .map((d) => ({ ...d, value: crowdAt(d.crowd, at) }))
@@ -90,14 +89,6 @@ export function Explorer({ dots, themes, start, now }: Props) {
     setPicked(near && near.far < 18 ? near.d.slug : undefined);
   };
 
-  const chooseTheme = (e: React.MouseEvent, next?: string) => {
-    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    setKey(next);
-    setPicked(undefined);
-    window.history.replaceState(null, '', next ? `/go/${encodeURIComponent(next)}` : '/');
-  };
-
   const when = at === null ? '지금' : hour(at);
   const oldest = Math.min(...dots.map((d) => d.crowd.at));
 
@@ -106,11 +97,11 @@ export function Explorer({ dots, themes, start, now }: Props) {
       <div className="wrap">
         {themes.length > 0 && (
           <nav className="chips" aria-label="어떤 날이에요?">
-            <a href="/" aria-current={!theme || undefined} onClick={(e) => chooseTheme(e)}>전체</a>
+            <Link href="/" scroll={false} prefetch={false} aria-current={!theme || undefined}>전체</Link>
             {themes.map((t) => (
-              <a key={t.key} href={`/go/${encodeURIComponent(t.key)}`} aria-current={t.key === key || undefined} onClick={(e) => chooseTheme(e, t.key)}>
+              <Link key={t.key} href={`/go/${encodeURIComponent(t.key)}`} scroll={false} prefetch={false} aria-current={t.key === start || undefined}>
                 {t.chip}
-              </a>
+              </Link>
             ))}
           </nav>
         )}

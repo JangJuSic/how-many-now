@@ -107,7 +107,7 @@ async function LiveView({ place }: { place: Place }) {
               <dd>
                 <b>{weather.temp}도</b>
                 {weather.rain && <small>{weather.rain}</small>}
-                {weather.sunset && <small>해 지는 시각 {weather.sunset}</small>}
+                {weather.sunset && <small>해 지는 시각 {clock(Date.parse(`1970-01-01T${weather.sunset}:00+09:00`))}</small>}
               </dd>
             </div>
           )}
