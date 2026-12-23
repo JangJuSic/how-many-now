@@ -1,31 +1,29 @@
 :root {
-  --ink: #10201a;
-  --top: #1f7050;
-  --on-top: #fff;
-  --quiet: #e6ece8;
-  --line: #cfd9d3;
-  --soft: #46554d;
+  --ink: #15181a;
+    --quiet: #edf0f1;
+  --line: #dadee0;
+  --soft: #4c5357;
 }
 
 /* 붐비는 단계 색. 낮과 밤에 각각 바탕과의 대비를 확인한 값이다. */
 [data-sky] {
-  --ground: #d9ecdf;
-  --land: #fbfefb;
+  --ground: #fff;
+  --land: #edf0f1;
   --river: #9fcfe6;
-  --text: #10201a;
-  --rule: rgb(16 32 26 / 22%);
-  --l0: #f2894e;
-  --l1: #dd5a2b;
-  --l2: #b0341a;
-  --l3: #6d1710;
+  --text: #15181a;
+  --rule: rgb(21 24 26 / 22%);
+  --l0: #ee7f41;
+  --l1: #d9531f;
+  --l2: #ab3018;
+  --l3: #66140e;
   background: var(--ground);
   color: var(--text);
   transition: background-color .5s, color .5s;
 }
 [data-sky='night'] {
-  --ground: #0e1815;
-  --land: #1b2b28;
-  --river: #2f5d68;
+  --ground: #14171a;
+  --land: #23282c;
+  --river: #345f7a;
   --text: #fdf3ec;
   --rule: rgb(253 243 236 / 24%);
   --l0: #8a4a36;
@@ -56,8 +54,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .page { min-height: 100dvh; display: flex; flex-direction: column; }
 .wrap { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 20px; }
 
-.top { background: var(--top); color: var(--on-top); }
-.top :focus-visible { outline-color: var(--on-top); }
+.top { background: #fff; }
 .search { padding-block: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
 .brand { font-size: 15px; font-weight: 900; text-decoration: none; align-self: flex-start; padding: 4px 0; }
 .search h1 { font-size: clamp(27px, 8.2vw, 42px); margin-bottom: 6px; }
@@ -68,13 +65,15 @@ ul { list-style: none; margin: 0; padding: 0; }
   border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink);
   font: inherit; font-size: 17px;
 }
-.search input::placeholder { color: #56625c; }
+.search input::placeholder { color: #5c6468; }
 .search button {
   height: 50px; padding: 0 20px; border: 0; border-radius: 10px;
   background: var(--ink); color: #fff; font-size: 16px; font-weight: 700;
 }
 
 .explorer { padding-block: 16px 26px; }
+.now { margin-top: 20px; font-size: clamp(21px, 6vw, 28px); font-weight: 900; line-height: 1.35; }
+.now i { display: inline-block; width: .72em; height: .72em; margin-right: .28em; border-radius: 50%; background: var(--c); }
 .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
 .chips::-webkit-scrollbar { display: none; }
 .chips a {
@@ -135,7 +134,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .num small { display: block; font-size: 14px; font-weight: 500; }
 .rows a:hover strong { text-decoration: underline; }
 
-.ground { background: #d9ecdf; padding-block: 26px; }
+.ground { background: #edf0f1; padding-block: 26px; }
 .ground.quiet { background: var(--quiet); }
 .ground h1, .place h1 { font-size: clamp(27px, 8.2vw, 40px); }
 .lead { font-size: 16px; margin-top: 8px; }
@@ -181,14 +180,14 @@ ul { list-style: none; margin: 0; padding: 0; }
 .ages { margin: 14px 0 12px; display: grid; gap: 8px; }
 .ages li { display: grid; grid-template-columns: 76px 1fr 42px; align-items: center; gap: 10px; font-size: 15px; }
 .ages .track { height: 16px; }
-.ages i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #dd5a2b; }
+.ages i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #d9531f; }
 .ages b { text-align: right; }
 
 .button {
   display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 26px;
   border-radius: 10px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none;
 }
-.foot { margin-top: auto; padding-block: 28px; font-size: 13px; color: var(--soft); }
+.foot { margin-top: auto; border-top: 1px solid var(--line); padding-block: 28px; font-size: 13px; color: var(--soft); }
 .foot p + p { margin-top: 4px; }
 
 @media (min-width: 700px) {

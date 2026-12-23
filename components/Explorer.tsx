@@ -55,6 +55,7 @@ export function Explorer({ dots, themes, start, now }: Props) {
   const active = theme ? shown.filter((d) => picks.has(d.slug)) : shown;
   const calm = [...active].sort((a, b) => levelRank(a.value.level) - levelRank(b.value.level) || a.value.max - b.value.max);
   const order = busy ? [...calm].reverse() : calm;
+  const top = calm[calm.length - 1];
   const pick = shown.find((d) => d.slug === picked);
   const nameOf = (d: Dot) => picks.get(d.slug)?.name ?? d.name;
   const mine = shown.filter((d) => saved.has(d.slug));
@@ -104,6 +105,13 @@ export function Explorer({ dots, themes, start, now }: Props) {
               </Link>
             ))}
           </nav>
+        )}
+
+        {top && (
+          <p className="now">
+            <i className={LEVEL_CLASS[top.value.level]} />
+            {when} 가장 {at === null ? '붐비는' : '붐빌'} 곳은<br />{nameOf(top)}, {about(top.value)}
+          </p>
         )}
 
         <svg ref={svg} className="map" viewBox={`0 0 ${MAP.width} ${MAP.height}`} onClick={choose} role="img" aria-label={`${when} 서울 놀 곳의 사람 수 지도. 값은 아래 목록에 있어요.`}>
