@@ -1,5 +1,6 @@
 import { HAN_RIVER, MAP, project, SEOUL } from '../lib/map.ts';
-import { getPicks } from '../lib/genrank.ts';
+import { mentioned } from '../lib/findings.ts';
+import { genrankUrl, getPicks } from '../lib/genrank.ts';
 import { QUESTIONS, type Picks, type Question } from '../lib/questions.ts';
 import { placeBySlug, shortName, slugOf } from '../lib/search.ts';
 import { getMap } from '../lib/seoul.ts';
@@ -12,7 +13,7 @@ const themeOf = (q: Question, data: Picks): Theme => {
     const slug = slugOf(p.match.place);
     if (!picks.has(slug)) picks.set(slug, { slug, name: p.match.from ?? shortName(p.match.place), ais: p.ais });
   }
-  return { key: q.key, chip: q.chip, title: q.title, total: data.total, picks: [...picks.values()] };
+  return { key: q.key, chip: q.chip, title: q.title, url: genrankUrl(q), total: data.total, picks: [...picks.values()] };
 };
 
 /** 서울 지도와 목록. 서버에서 지금 값을 채워 첫 HTML에 넣는다. */
@@ -33,7 +34,10 @@ export async function Seoul({ start }: { start?: string }) {
     const place = placeBySlug(s.slug)!;
     return { slug: s.slug, name: shortName(place), ...project(place), crowd: s.crowd };
   });
-  return <Explorer dots={dots} themes={themes} start={start} now={Date.now()} />;
+  // 질문 하나라도 못 불러왔으면 "AI 답에 없다"고 말하지 않는다.
+  const names = data.flatMap((d) => d?.picks.map((p) => p.name) ?? []);
+  const unnamed = data.every(Boolean) ? dots.filter((d) => !mentioned(placeBySlug(d.slug)!, names)).map((d) => d.slug) : [];
+  return <Explorer dots={dots} themes={themes} unnamed={unnamed} start={start} now={Date.now()} />;
 }
 
 export function SeoulWaiting() {

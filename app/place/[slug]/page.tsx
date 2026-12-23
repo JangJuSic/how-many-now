@@ -8,6 +8,8 @@ import { SaveButton } from '../../../components/SaveButton.tsx';
 import { SearchBar } from '../../../components/SearchBar.tsx';
 import { about, clock, hour, levelRank, type Live, type LiveResult } from '../../../lib/crowd.ts';
 import type { Place } from '../../../lib/places.ts';
+import { genrankUrl, getPicks } from '../../../lib/genrank.ts';
+import { QUESTIONS, weekLabel } from '../../../lib/questions.ts';
 import { hrefOf, nearbyFun, placeBySlug, shortName, slugOf } from '../../../lib/search.ts';
 import { getLive } from '../../../lib/seoul.ts';
 
@@ -65,7 +67,34 @@ async function LessCrowded({ place, live }: { place: Place; live: Live }) {
   );
 }
 
-async function LiveView({ place }: { place: Place }) {
+/** 이 장소를 추천한 GenRank 질문. 질문마다 AI들의 답으로 가는 링크를 단다. */
+async function Recommended({ place, inside }: { place: Place; inside?: string }) {
+  const all = await Promise.all(QUESTIONS.map(async (q) => ({ q, data: await getPicks(q) })));
+  const rows = all.flatMap(({ q, data }) =>
+    (data?.picks ?? [])
+      .filter((p) => p.match?.place.name === place.name && (!inside || p.match.from === inside))
+      .map((p) => ({ q, data: data!, p })),
+  );
+  if (!rows.length) return null;
+  return (
+    <section className="wrap section">
+      <h2>AI가 이런 날에 추천했어요</h2>
+      <ul className="rows">
+        {rows.map(({ q, data, p }) => (
+          <li key={q.key + p.name}>
+            <a href={genrankUrl(q)}>
+              <span><strong>{q.title}</strong><small>{p.name}, GenRank.com에서 답 보기</small></span>
+              <span className="num">AI {data.total}개 중 {p.ais}개</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p className="more">출처: GenRank.com ({weekLabel(rows[0].data.week)} 측정)</p>
+    </section>
+  );
+}
+
+async function LiveView({ place, name }: { place: Place; name: string }) {
   const result = await getLive(place);
   if (!result.ok) {
     return (
@@ -88,7 +117,7 @@ async function LiveView({ place }: { place: Place }) {
   return (
     <>
       <section className="hero">
-        <div className="wrap"><Hours live={live} /></div>
+        <div className="wrap"><Hours live={live} name={name} /></div>
       </section>
       <div className="wrap">
         <dl className="facts">
@@ -183,13 +212,9 @@ export default async function PlacePage({ params, searchParams }: Props) {
             </section>
           }
         >
-          <LiveView place={place} />
+          <LiveView place={place} name={inside ?? name} />
         </Suspense>
-        <div className="wrap">
-          <a className="button" href={`https://map.naver.com/p/search/${encodeURIComponent(inside ?? name)}`} target="_blank" rel="noreferrer">
-            지도에서 가는 길 보기
-          </a>
-        </div>
+        <Suspense fallback={null}><Recommended place={place} inside={inside} /></Suspense>
       </main>
       <Foot />
     </>

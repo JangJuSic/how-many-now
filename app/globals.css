@@ -186,3 +186,26 @@ ul { list-style: none; margin: 0; padding: 0; }
 .demo .brand { display: inline-block; }
 .demo h1 { font-size: clamp(27px, 8.2vw, 40px); margin: 4px 0 6px; }
 .demo video { display: block; width: auto; max-width: 100%; height: auto; max-height: 78dvh; margin: 18px auto 0; border: 1px solid var(--line); border-radius: 10px; }
+
+.when { font-size: 16px; margin: -4px 0 6px; }
+.rows li:has(> .why) { border-top: 1px solid var(--line); }
+.rows li:has(> .why) > a { border-top: 0; padding-bottom: 2px; min-height: 52px; }
+.rows .why { display: flex; flex-wrap: wrap; column-gap: 16px; padding-left: 26px; }
+.rows .row { flex-wrap: wrap; }
+.rows .row .why { padding-left: 0; width: 100%; }
+.rows .why a { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.rows .why .go { font-weight: 700; }
+
+.fact { margin-top: 10px; font-size: 17px; }
+.fact b { font-weight: 900; }
+.short button { grid-template-rows: 96px 24px; }
+.short button > span { position: relative; max-width: none; margin: 0 1px; width: auto; }
+.short em { position: absolute; bottom: 100%; left: 0; right: 0; font-size: 12px; font-style: normal; font-weight: 700; line-height: 1.5; }
+
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.actions > * {
+  flex: 1; display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 6px 10px; text-align: center;
+  border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: none;
+}
+.actions > :first-child { background: var(--ink); color: #fff; }
+.rows .row:has(.why) { padding: 10px 0 0; min-height: 0; gap: 0; }

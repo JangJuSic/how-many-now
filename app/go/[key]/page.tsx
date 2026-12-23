@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { Foot } from '../../../components/Foot.tsx';
 import { SearchBar } from '../../../components/SearchBar.tsx';
 import { Seoul, SeoulWaiting } from '../../../components/Seoul.tsx';
+import { Why } from '../../../components/Why.tsx';
 import { genrankUrl, getPicks } from '../../../lib/genrank.ts';
 import { QUESTIONS, weekLabel } from '../../../lib/questions.ts';
 
@@ -52,7 +53,7 @@ export default async function GoPage({ params }: Props) {
                   {unknown.map((p) => (
                     <li key={p.name} className="row">
                       <strong>{p.name}</strong>
-                      <span className="num"><small>AI {data.total}곳 중 {p.ais}곳이 추천</small></span>
+                      <Why name={p.name} reasons={[{ key: q.key, chip: q.chip, url: genrankUrl(q), total: data.total, ais: p.ais }]} />
                     </li>
                   ))}
                 </ul>

@@ -4,18 +4,20 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { about, clock, crowdAt, hour, levelRank, LEVELS, type Crowd, type Level } from '../lib/crowd.ts';
 import { HAN_RIVER, MAP, radius, SEOUL } from '../lib/map.ts';
+import { Findings } from './Findings.tsx';
 import { useSaved } from './saved.ts';
+import { Why, type Reason } from './Why.tsx';
 
 export type Dot = { slug: string; name: string; x: number; y: number; crowd: Crowd };
 export type ThemePick = { slug: string; name: string; ais: number };
-export type Theme = { key: string; chip: string; title: string; total: number; picks: ThemePick[] };
+export type Theme = { key: string; chip: string; title: string; url: string; total: number; picks: ThemePick[] };
 
 const LEVEL_CLASS: Record<Level, string> = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔: 'l3' };
 const SHOWN = 5;
 
-type Props = { dots: Dot[]; themes: Theme[]; start?: string; now: number };
+type Props = { dots: Dot[]; themes: Theme[]; unnamed: string[]; start?: string; now: number };
 
-export function Explorer({ dots, themes, start, now }: Props) {
+export function Explorer({ dots, themes, unnamed, start, now }: Props) {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -52,7 +54,17 @@ export function Explorer({ dots, themes, start, now }: Props) {
     .map((d) => ({ ...d, value: crowdAt(d.crowd, at) }))
     .filter((d): d is Dot & { value: NonNullable<ReturnType<typeof crowdAt>> } => !!d.value);
   const active = theme ? shown.filter((d) => picks.has(d.slug)) : shown;
-  const calm = [...active].sort((a, b) => levelRank(a.value.level) - levelRank(b.value.level) || a.value.max - b.value.max);
+  // 장소마다 어느 질문에서 몇 개의 AI가 추천했는지
+  const reasons = useMemo(() => {
+    const map = new Map<string, Reason[]>();
+    for (const t of theme ? [theme] : themes) {
+      for (const p of t.picks) map.set(p.slug, [...(map.get(p.slug) ?? []), { key: t.key, chip: t.chip, url: t.url, total: t.total, ais: p.ais }]);
+    }
+    return map;
+  }, [theme, themes]);
+  // 목록은 AI가 추천한 곳만. 추천을 못 불러왔을 때는 전체를 보여준다.
+  const listed = reasons.size ? active.filter((d) => reasons.has(d.slug)) : active;
+  const calm = [...listed].sort((a, b) => levelRank(a.value.level) - levelRank(b.value.level) || a.value.max - b.value.max);
   const order = busy ? [...calm].reverse() : calm;
   const top = [...active].sort((a, b) => b.value.max - a.value.max)[0];
   const pick = shown.find((d) => d.slug === picked);
@@ -91,6 +103,13 @@ export function Explorer({ dots, themes, start, now }: Props) {
 
   const when = at === null ? '지금' : hour(at);
   const oldest = Math.min(...dots.map((d) => d.crowd.at));
+
+  const findings = (
+    <Findings
+      dots={dots} themes={themes} theme={theme} unnamed={unnamed} steps={steps} step={Math.min(step, steps.length - 1)}
+      onStep={(i) => { setPlaying(false); setStep(i); }}
+    />
+  );
 
   return (
     <div className="explorer">
@@ -164,31 +183,7 @@ export function Explorer({ dots, themes, start, now }: Props) {
         </div>
       )}
 
-      <section className="wrap list">
-        <div className="head">
-          <h2>{theme ? theme.title : '놀러 갈 곳'}, {when}</h2>
-          <div className="toggle" role="group" aria-label="순서">
-            <button type="button" aria-pressed={!busy} onClick={() => setBusy(false)}>덜 붐비는</button>
-            <button type="button" aria-pressed={busy} onClick={() => setBusy(true)}>붐비는</button>
-          </div>
-        </div>
-        <ul className="rows">
-          {order.slice(0, theme ? 10 : SHOWN).map((d) => (
-            <li key={d.slug}>
-              <Link href={`/place/${encodeURIComponent(d.slug)}${nameOf(d) !== d.name ? `?from=${encodeURIComponent(nameOf(d))}` : ''}`} prefetch={false}>
-                <i className={LEVEL_CLASS[d.value.level]} />
-                <span>
-                  <strong>{nameOf(d)}</strong>
-                  {theme && <small>AI {theme.total}곳 중 {picks.get(d.slug)?.ais}곳이 추천</small>}
-                  {nameOf(d) !== d.name && <small>{d.name} 일대 값이에요</small>}
-                </span>
-                <span className="num">{about(d.value)}<small>{d.value.level}</small></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        {theme && !order.length && <p>이번 주 추천에는 사람 수를 알 수 있는 곳이 없어요.</p>}
-      </section>
+      {!theme && findings}
 
       {mine.length > 0 && (
         <section className="wrap list">
@@ -206,6 +201,33 @@ export function Explorer({ dots, themes, start, now }: Props) {
           </ul>
         </section>
       )}
+      <section className="wrap list">
+        <div className="head">
+          <h2>{theme ? theme.title : reasons.size ? 'AI가 추천한 곳' : '놀러 갈 곳'}, {when}</h2>
+          <div className="toggle" role="group" aria-label="순서">
+            <button type="button" aria-pressed={!busy} onClick={() => setBusy(false)}>덜 붐비는</button>
+            <button type="button" aria-pressed={busy} onClick={() => setBusy(true)}>붐비는</button>
+          </div>
+        </div>
+        <ul className="rows">
+          {order.slice(0, theme ? 10 : SHOWN).map((d) => (
+            <li key={d.slug}>
+              <Link href={`/place/${encodeURIComponent(d.slug)}${nameOf(d) !== d.name ? `?from=${encodeURIComponent(nameOf(d))}` : ''}`} prefetch={false}>
+                <i className={LEVEL_CLASS[d.value.level]} />
+                <span>
+                  <strong>{nameOf(d)}</strong>
+                  {nameOf(d) !== d.name && <small>{d.name} 일대 값이에요</small>}
+                </span>
+                <span className="num">{about(d.value)}<small>{d.value.level}</small></span>
+              </Link>
+              <Why name={nameOf(d)} reasons={reasons.get(d.slug) ?? []} />
+            </li>
+          ))}
+        </ul>
+        {theme && !order.length && <p>이번 주 추천에는 사람 수를 알 수 있는 곳이 없어요.</p>}
+      </section>
+
+      {theme && findings}
     </div>
   );
 }

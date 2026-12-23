@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { about, parseLive, people, clock } from '../lib/crowd.ts';
 import { exactMatch, nearbyFun, partialMatches, placeBySlug, slugOf } from '../lib/search.ts';
 import { countPicks, weekLabel } from '../lib/questions.ts';
+import { busyByHour, mentioned, missedByAi } from '../lib/findings.ts';
+import type { Level } from '../lib/crowd.ts';
 import { PLACES } from '../lib/places.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
@@ -91,4 +93,22 @@ test('온라인과 끝난 행사는 빼고, 먼저 끝나는 것부터 보여준
   d.CITYDATA.EVENT_STTS[1].URL = 'javascript:alert(1)';
   const bad = parseLive(d, NAME, now);
   assert.ok(bad.ok && bad.live.events.length === 1);
+});
+
+test('붐비는 곳을 시각마다 세고, AI 답에 없는 곳을 찾는다', () => {
+  const c = (max: number, level: Level, later: Level) =>
+    ({ min: max, max, level, at: 0, forecast: [{ at: 5, min: max, max, level: later }] });
+  const dots = [
+    { slug: 'a', crowd: c(900, '여유', '붐빔') },
+    { slug: 'b', crowd: c(500, '약간 붐빔', '보통') },
+  ];
+  assert.deepEqual(busyByHour(dots, [null, 5]), [{ at: null, busy: 1, total: 2 }, { at: 5, busy: 1, total: 2 }]);
+  assert.equal(missedByAi(dots, new Set(['b']), null)?.rank, 2);
+  assert.equal(missedByAi(dots, new Set(), null), undefined);
+});
+
+test('조금 다르게 쓴 이름도 AI 답에 나온 것으로 친다', () => {
+  const place = PLACES.find((p) => p.name === '명동 관광특구')!;
+  assert.equal(mentioned(place, ['명동거리']), true);
+  assert.equal(mentioned(place, ['서울숲', '북촌한옥마을']), false);
 });
