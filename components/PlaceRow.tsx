@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
-import { clock, people, type LiveResult } from '../lib/crowd.ts';
+import { about, clock, type LiveResult } from '../lib/crowd.ts';
 import { getLive } from '../lib/seoul.ts';
 import { hrefOf, shortName, type Match } from '../lib/search.ts';
 
@@ -15,7 +15,7 @@ export function LiveNumber({ result }: { result: LiveResult }) {
   const { live } = result;
   return (
     <span className="num">
-      약 {people(live.min)}
+      {about(live)}
       <small>{live.level}, {clock(live.at)}</small>
     </span>
   );

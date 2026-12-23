@@ -82,6 +82,9 @@ export function people(n: number) {
   return rest ? `${man}만 ${rest.toLocaleString('ko-KR')}명` : `${man}만 명`;
 }
 
+/** 목록과 문장 속에서 쓰는 대략적인 인원. 0명부터 시작하는 추정은 위쪽 값으로 말한다. */
+export const about = (r: { min: number; max: number }) => (r.min ? `약 ${people(r.min)}` : `${people(r.max)} 이하`);
+
 export const clock = (ms: number) =>
   new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' }).format(ms);
 

@@ -5,7 +5,7 @@ import { Suspense } from 'react';
 import { Foot } from '../../../components/Foot.tsx';
 import { People } from '../../../components/People.tsx';
 import { SearchBar } from '../../../components/SearchBar.tsx';
-import { clock, hour, LEVEL_TEXT, levelRank, people, type Live, type LiveResult } from '../../../lib/crowd.ts';
+import { about, clock, hour, LEVEL_TEXT, levelRank, people, type Live, type LiveResult } from '../../../lib/crowd.ts';
 import type { Place } from '../../../lib/places.ts';
 import { hrefOf, nearbyFun, placeBySlug, shortName } from '../../../lib/search.ts';
 import { getLive } from '../../../lib/seoul.ts';
@@ -59,7 +59,7 @@ async function LessCrowded({ place, live }: { place: Place; live: Live }) {
   return (
     <>
       <b><Link href={hrefOf(best.place)} prefetch={false}>{shortName(best.place)}</Link></b>
-      <small>{best.live.level}, 약 {people(best.live.min)}. 직선거리 {best.km.toFixed(1)}km</small>
+      <small>{best.live.level}, {about(best.live)}. 직선거리 {best.km.toFixed(1)}km</small>
     </>
   );
 }
@@ -87,7 +87,7 @@ async function LiveView({ place }: { place: Place }) {
       <section className="ground" style={{ paddingTop: 0 }}>
         <div className="wrap live">
           <People level={live.level} />
-          <p className="big">약 {people(live.min)} 있어요</p>
+          <p className="big">{live.min ? `${about(live)} 있어요` : `${about(live)}예요`}</p>
           <p>
             {LEVEL_TEXT[live.level]}. {people(live.min)}에서 {people(live.max)} 사이로 추정한 값이고,{' '}
             {clock(live.at)}에 쟀어요.
@@ -109,14 +109,14 @@ async function LiveView({ place }: { place: Place }) {
             <dt>덜 붐빌 때</dt>
             <dd>
               {less ? (
-                <><b>{hour(less.at)}</b><small>약 {people(less.min)}으로 줄 거라고 예측해요</small></>
+                <><b>{hour(less.at)}</b><small>{about(less)}{less.min ? '으로' : '로'} 줄 거라고 예측해요</small></>
               ) : live.forecast.length ? '앞으로 12시간 중 지금이 적은 편이에요' : '예측 자료가 없어요'}
             </dd>
           </div>
           {most && most.min > live.max && (
             <div>
               <dt>가장 붐빌 때</dt>
-              <dd><b>{hour(most.at)}</b><small>약 {people(most.min)}까지 늘 거라고 예측해요</small></dd>
+              <dd><b>{hour(most.at)}</b><small>{about(most)}까지 늘 거라고 예측해요</small></dd>
             </div>
           )}
           {live.level !== '여유' && (

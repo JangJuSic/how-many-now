@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseLive, people, clock } from '../lib/crowd.ts';
+import { about, parseLive, people, clock } from '../lib/crowd.ts';
 import { exactMatch, nearbyFun, partialMatches, placeBySlug, slugOf } from '../lib/search.ts';
 import { countPicks, weekLabel } from '../lib/questions.ts';
 import { PLACES } from '../lib/places.ts';
@@ -43,6 +43,8 @@ test('사람 수를 읽기 쉽게 쓴다', () => {
   assert.equal(people(8000), '8,000명');
   assert.equal(people(15000), '1만 5,000명');
   assert.equal(people(40000), '4만 명');
+  assert.equal(about({ min: 500, max: 600 }), '약 500명');
+  assert.equal(about({ min: 0, max: 100 }), '100명 이하');
 });
 
 test('121곳의 주소가 겹치지 않고 되돌아온다', () => {
