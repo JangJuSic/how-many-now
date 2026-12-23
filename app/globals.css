@@ -181,3 +181,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+.demo { padding-block: 14px 28px; }
+.demo .brand { display: inline-block; }
+.demo h1 { font-size: clamp(27px, 8.2vw, 40px); margin: 4px 0 6px; }
+.demo video { display: block; width: auto; max-width: 100%; height: auto; max-height: 78dvh; margin: 18px auto 0; border: 1px solid var(--line); border-radius: 10px; }
