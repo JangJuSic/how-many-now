@@ -5,6 +5,7 @@ import { about, parseLive, people, clock } from '../lib/crowd.ts';
 import { exactMatch, nearbyFun, partialMatches, placeBySlug, slugOf } from '../lib/search.ts';
 import { countPicks, weekLabel } from '../lib/questions.ts';
 import { PLACES } from '../lib/places.ts';
+import { skyAt } from '../lib/sky.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-24T06:33:00+09:00');
@@ -17,6 +18,9 @@ test('실제 응답에서 사람 수, 시각, 먼지, 예측을 읽는다', () =
   assert.equal(clock(r.live.at), '오전 6:05');
   assert.equal(r.live.dust?.value, 43);
   assert.equal(r.live.forecast.length, 12);
+  assert.equal(r.live.ages?.length, 8);
+  assert.equal(r.live.visitors, 81);
+  assert.deepEqual(r.live.weather, { temp: 2.5, rain: '비 또는 눈 소식이 없어요.', sunset: '17:19' });
 });
 
 test('다른 곳의 값은 보여주지 않는다', () => {
@@ -76,4 +80,20 @@ test('AI 수를 세고 주차를 쓴다', () => {
   assert.deepEqual(p.picks.map((x) => [x.name, x.ais, !!x.match]), [['경복궁', 2, true], ['불국사', 1, false]]);
   assert.equal(weekLabel('2026-12-20'), '2026-52 주');
   assert.equal(weekLabel('2026-12-27'), '2026-53 주');
+});
+
+test('온라인과 끝난 행사는 빼고, 먼저 끝나는 것부터 보여준다', () => {
+  const r = parseLive(real(), NAME, now);
+  assert.ok(r.ok);
+  assert.deepEqual(r.live.events.map((e) => e.until), ['2026-12-27', '2027-03-28']);
+  const d = real();
+  d.CITYDATA.EVENT_STTS[1].URL = 'javascript:alert(1)';
+  const bad = parseLive(d, NAME, now);
+  assert.ok(bad.ok && bad.live.events.length === 1);
+});
+
+test('낮과 밤이 서울시가 알린 일출 07:44, 일몰 17:19와 맞는다', () => {
+  const sky = (t: string) => skyAt(Date.parse(`2026-12-24T${t}:00+09:00`));
+  assert.deepEqual(['07:38', '07:50', '12:00', '17:13', '17:25', '23:00'].map(sky), ['night', 'day', 'day', 'day', 'night', 'night']);
+  assert.equal(skyAt(Date.parse('2027-06-21T19:30:00+09:00')), 'day');
 });

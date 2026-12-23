@@ -83,7 +83,17 @@
       "FCST_PPLTN_MIN": "42000",
       "FCST_PPLTN_MAX": "44000"
      }
-    ]
+    ],
+    "PPLTN_RATE_0": "0.5",
+    "PPLTN_RATE_10": "2.9",
+    "PPLTN_RATE_20": "16.9",
+    "PPLTN_RATE_30": "18.5",
+    "PPLTN_RATE_40": "21.7",
+    "PPLTN_RATE_50": "20.4",
+    "PPLTN_RATE_60": "13.9",
+    "PPLTN_RATE_70": "5.4",
+    "RESNT_PPLTN_RATE": "19.0",
+    "NON_RESNT_PPLTN_RATE": "81.0"
    }
   ],
   "WEATHER_STTS": [
@@ -92,7 +102,31 @@
     "PM25_INDEX": "나쁨",
     "PM25": "43",
     "PM10_INDEX": "보통",
-    "PM10": "56"
+    "PM10": "56",
+    "TEMP": "2.5",
+    "PCP_MSG": "비 또는 눈 소식이 없어요.",
+    "SUNRISE": "07:44",
+    "SUNSET": "17:19"
+   }
+  ],
+  "EVENT_STTS": [
+   {
+    "EVENT_NM": "[서울시] 2026년 서울청년문화패스 신청자 모집",
+    "EVENT_PERIOD": "2025-12-22~2026-12-31",
+    "EVENT_PLACE": "온라인 접수",
+    "URL": "https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=156277&menuNo=200013"
+   },
+   {
+    "EVENT_NM": "[국립고궁박물관] 만국박람회， 세계 앞에 선 조선과 대한제국",
+    "EVENT_PERIOD": "2026-10-27~2026-12-27",
+    "EVENT_PLACE": "국립고궁박물관 2층 기획전시실Ⅱ",
+    "URL": "https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160614&menuNo=200009"
+   },
+   {
+    "EVENT_NM": "[덕수궁] 대한제국 황실 만찬， AI로 차리다",
+    "EVENT_PERIOD": "2026-11-03~2027-03-28",
+    "EVENT_PLACE": "덕수궁 돈덕전 1층",
+    "URL": "https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160532&menuNo=200009"
    }
   ]
  }

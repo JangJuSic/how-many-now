@@ -3,6 +3,11 @@
 서울에서 놀러 갈 곳을 검색하면 지금 사람이 대략 몇 명 있는지, 초미세먼지는 어떤지 알려주는 웹앱입니다.
 AI가 추천한 곳을 지금 덜 붐비는 순서로도 볼 수 있습니다.
 
+- 서울 지도에서 놀 곳 70곳의 사람 수를 점으로 보고, 시간을 밀어 앞으로 12시간의 예측을 봅니다.
+- 고른 시각에 해가 지면 지도도 밤으로 바뀝니다.
+- 장소마다 시간대별 사람 수, 나이대, 날씨, 근처 행사를 보여줍니다.
+- 자주 가는 곳을 저장합니다. 저장한 목록은 쓰는 사람의 브라우저에만 남습니다.
+
 배포 주소: <https://how-many-now.vercel.app>
 
 - 사람 수는 서울시가 휴대전화 신호로 추정한 값이며, 화면에 잰 시각을 함께 보여줍니다. 보통 30분쯤 늦게 올라옵니다.
@@ -32,7 +37,8 @@ npm run dev                  # http://localhost:3000
 | 자료 | 주소 | 새로 받는 때 |
 |---|---|---|
 | GenRank API v2 | `GET /questions/{slug}/results?language=ko` | 6시간마다 확인 (지수는 매주 바뀜) |
-| 서울시 실시간 도시데이터 | `/{KEY}/json/citydata/1/5/{장소}` | 누군가 볼 때, 5분에 한 번까지 |
+| 서울시 실시간 도시데이터 (장소 화면) | `/{KEY}/json/citydata/1/5/{장소}` | 누군가 볼 때, 장소마다 5분에 한 번까지 |
+| 서울시 실시간 인구데이터 (지도) | `/{KEY}/json/citydata_ppltn/1/5/{장소}` | 누군가 볼 때, 70곳을 10분에 한 번까지 |
 
 GenRank 답변에서는 장소마다 몇 개의 AI가 추천했는지만 셉니다. 순서는 서울시의 붐비는 단계로 정하며, GenRank의 순위가 아닙니다.
 장소 이름이 정확히 맞을 때만 서울시 구역과 잇습니다. 구역의 일부인 곳(예: N서울타워)은 구역 전체의 값이라고 표시합니다.
@@ -54,5 +60,6 @@ SEOUL_API_KEY=x GENRANK_API_KEY=x SEOUL_API_BASE=http://127.0.0.1:4010 GENRANK_A
 
 - AI 추천 출처: [GenRank.com](https://www.genrank.com)
 - 사람 수와 먼지 출처: 서울특별시 공공데이터 (실시간 도시데이터). [이용약관](https://data.seoul.go.kr/etc/accessTerms.do)에 따라 모든 자료 화면 아래에 표시합니다
+- 서울 경계와 한강: © OpenStreetMap contributors (ODbL)
 - 글꼴: Gothic A1 (SIL Open Font License)
 - 만든 도구: Next.js, React. 코드는 Claude의 도움을 받아 작성했습니다.

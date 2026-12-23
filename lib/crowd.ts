@@ -1,23 +1,34 @@
 export const LEVELS = ['여유', '보통', '약간 붐빔', '붐빔'] as const;
 export type Level = (typeof LEVELS)[number];
 
-export type Forecast = { at: number; level: Level; min: number; max: number };
+export type Range = { min: number; max: number };
+export type Forecast = Range & { at: number; level: Level };
 
-export type Live = {
+/** 지도에 필요한 만큼의 값 */
+export type Crowd = Range & {
   level: Level;
-  min: number;
-  max: number;
   /** 사람 수를 잰 시각 (ms) */
   at: number;
-  /** 서울시가 빈 값을 다른 값으로 채운 경우 */
-  replaced: boolean;
   forecast: Forecast[];
-  dust?: { label: string; value: number; at: number };
 };
 
-export type LiveResult =
-  | { ok: true; live: Live }
-  | { ok: false; reason: 'no-key' | 'wrong-place' | 'empty' | 'old' | 'failed'; at?: number };
+export type Event = { name: string; place: string; until: string; url: string };
+
+export type Live = Crowd & {
+  /** 서울시가 빈 값을 다른 값으로 채운 경우 */
+  replaced: boolean;
+  /** 나이대 비율(%), 10대 미만부터 70대 이상까지 */
+  ages?: { label: string; rate: number }[];
+  /** 그 동네에 살지 않는 사람의 비율(%) */
+  visitors?: number;
+  dust?: { label: string; value: number; at: number };
+  weather?: { temp: number; rain?: string; sunset?: string };
+  events: Event[];
+};
+
+export type Failure = { ok: false; reason: 'no-key' | 'wrong-place' | 'empty' | 'old' | 'failed'; at?: number };
+export type CrowdResult = { ok: true; crowd: Crowd } | Failure;
+export type LiveResult = { ok: true; live: Live } | Failure;
 
 /** 이보다 오래된 사람 수는 "지금"이라고 보여주지 않는다. */
 export const MAX_AGE_MS = 90 * 60 * 1000;
@@ -27,22 +38,17 @@ const kst = (text: unknown) => {
   return m ? Date.parse(`${m[1]}T${m[2]}:00+09:00`) : NaN;
 };
 const count = (v: unknown) => (typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : NaN);
+const decimal = (v: unknown) => (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : NaN);
 const isLevel = (v: unknown): v is Level => LEVELS.includes(v as Level);
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export function parseLive(body: any, name: string, now: number): LiveResult {
-  const city = body?.CITYDATA;
-  if (!city) return { ok: false, reason: 'failed' };
-  // 시험용 키는 무엇을 물어도 광화문·덕수궁을 돌려준다. 이름이 다르면 절대 보여주지 않는다.
-  if (city.AREA_NM !== name) return { ok: false, reason: 'wrong-place' };
-
-  const p = city.LIVE_PPLTN_STTS?.[0];
+/** 인구 한 묶음을 읽는다. citydata와 citydata_ppltn의 모양이 같다. */
+export function parseCrowd(p: any, now: number): CrowdResult {
   const min = count(p?.AREA_PPLTN_MIN);
   const max = count(p?.AREA_PPLTN_MAX);
   const at = kst(p?.PPLTN_TIME);
   if (!p || !isLevel(p.AREA_CONGEST_LVL) || Number.isNaN(min + max + at)) return { ok: false, reason: 'empty' };
   if (now - at > MAX_AGE_MS) return { ok: false, reason: 'old', at };
-
   const forecast: Forecast[] = (Array.isArray(p.FCST_PPLTN) ? p.FCST_PPLTN : [])
     .map((f: any) => ({
       at: kst(f.FCST_TIME),
@@ -51,18 +57,61 @@ export function parseLive(body: any, name: string, now: number): LiveResult {
       max: count(f.FCST_PPLTN_MAX),
     }))
     .filter((f: Forecast) => isLevel(f.level) && !Number.isNaN(f.at + f.min + f.max) && f.at > now);
+  return { ok: true, crowd: { level: p.AREA_CONGEST_LVL, min, max, at, forecast } };
+}
 
+const AGES = ['10살 미만', '10대', '20대', '30대', '40대', '50대', '60대', '70대 이상'];
+
+function parseEvents(list: any, now: number): Event[] {
+  const today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
+  return (Array.isArray(list) ? list : [])
+    .map((e: any) => {
+      const [from, until] = String(e?.EVENT_PERIOD ?? '').split('~').map((t) => t.trim());
+      return { name: String(e?.EVENT_NM ?? '').replace(/，\s*/g, ', ').trim(), place: String(e?.EVENT_PLACE ?? '').trim(), from, until, url: String(e?.URL ?? '') };
+    })
+    .filter(
+      (e) => e.name && e.until && e.from <= today && today <= e.until && !e.place.includes('온라인') && /^https:\/\/([\w-]+\.)*seoul\.go\.kr\//.test(e.url),
+    )
+    .sort((a, b) => a.until.localeCompare(b.until))
+    .slice(0, 3)
+    .map(({ name, place, until, url }) => ({ name, place, until, url }));
+}
+
+export function parseLive(body: any, name: string, now: number): LiveResult {
+  const city = body?.CITYDATA;
+  if (!city) return { ok: false, reason: 'failed' };
+  // 시험용 키는 무엇을 물어도 광화문·덕수궁을 돌려준다. 이름이 다르면 절대 보여주지 않는다.
+  if (city.AREA_NM !== name) return { ok: false, reason: 'wrong-place' };
+  const p = city.LIVE_PPLTN_STTS?.[0];
+  const result = parseCrowd(p, now);
+  if (!result.ok) return result;
+
+  const rates = AGES.map((label, i) => ({ label, rate: decimal(p[`PPLTN_RATE_${i * 10}`]) }));
+  const visitors = decimal(p.NON_RESNT_PPLTN_RATE);
   const w = city.WEATHER_STTS?.[0];
   const value = count(w?.PM25);
-  const dustAt = kst(w?.WEATHER_TIME);
-  const dust =
-    ['좋음', '보통', '나쁨', '매우 나쁨', '매우나쁨'].includes(w?.PM25_INDEX) &&
-    !Number.isNaN(value + dustAt) &&
-    now - dustAt < 3 * 60 * 60 * 1000
-      ? { label: w.PM25_INDEX as string, value, at: dustAt }
-      : undefined;
+  const weatherAt = kst(w?.WEATHER_TIME);
+  const fresh = now - weatherAt < 3 * 60 * 60 * 1000;
+  const temp = decimal(w?.TEMP);
 
-  return { ok: true, live: { level: p.AREA_CONGEST_LVL, min, max, at, replaced: p.REPLACE_YN === 'Y', forecast, dust } };
+  return {
+    ok: true,
+    live: {
+      ...result.crowd,
+      replaced: p.REPLACE_YN === 'Y',
+      ages: rates.some((r) => Number.isNaN(r.rate)) ? undefined : rates,
+      visitors: Number.isNaN(visitors) ? undefined : visitors,
+      dust:
+        fresh && ['좋음', '보통', '나쁨', '매우 나쁨', '매우나쁨'].includes(w?.PM25_INDEX) && !Number.isNaN(value)
+          ? { label: w.PM25_INDEX as string, value, at: weatherAt }
+          : undefined,
+      weather:
+        fresh && !Number.isNaN(temp)
+          ? { temp, rain: w.PCP_MSG || undefined, sunset: /^\d{2}:\d{2}$/.test(w.SUNSET) ? w.SUNSET : undefined }
+          : undefined,
+      events: parseEvents(city.EVENT_STTS, now),
+    },
+  };
 }
 
 export const levelRank = (level: Level) => LEVELS.indexOf(level);
@@ -83,10 +132,14 @@ export function people(n: number) {
 }
 
 /** 목록과 문장 속에서 쓰는 대략적인 인원. 0명부터 시작하는 추정은 위쪽 값으로 말한다. */
-export const about = (r: { min: number; max: number }) => (r.min ? `약 ${people(r.min)}` : `${people(r.max)} 이하`);
+export const about = (r: Range) => (r.min ? `약 ${people(r.min)}` : `${people(r.max)} 이하`);
 
 export const clock = (ms: number) =>
   new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' }).format(ms);
 
 export const hour = (ms: number) =>
   new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric' }).format(ms);
+
+/** 지금 값, 또는 고른 시각의 예측 */
+export const crowdAt = (c: Crowd, at: number | null): (Range & { level: Level }) | undefined =>
+  at === null ? c : c.forecast.find((f) => f.at === at);

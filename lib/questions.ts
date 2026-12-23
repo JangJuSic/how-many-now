@@ -2,12 +2,12 @@ import { exactMatch, type Match } from './search.ts';
 
 /** 화면 주소, 짧은 이름, GenRank 질문 */
 export const QUESTIONS = [
-  { key: '주말', title: '주말에 가볼 만한 곳', slug: 'places-best-general' },
-  { key: '핫플', title: '요즘 핫플', slug: 'places-best-general-2' },
-  { key: '데이트', title: '데이트하기 좋은 곳', slug: 'travel-attractions-best-general-4' },
-  { key: '아이와', title: '아이와 가기 좋은 곳', slug: 'attractions-families-ko' },
-  { key: '비오는날', title: '비 오는 날 실내에서 놀 곳', slug: 'travel-attractions-best-general-2' },
-  { key: '야경', title: '야경 보러 갈 곳', slug: 'travel-attractions-best-general-3' },
+  { key: '주말', chip: '주말', title: '주말에 가볼 만한 곳', slug: 'places-best-general' },
+  { key: '핫플', chip: '핫플', title: '요즘 핫플', slug: 'places-best-general-2' },
+  { key: '데이트', chip: '데이트', title: '데이트하기 좋은 곳', slug: 'travel-attractions-best-general-4' },
+  { key: '아이와', chip: '아이와', title: '아이와 가기 좋은 곳', slug: 'attractions-families-ko' },
+  { key: '비오는날', chip: '비 오는 날', title: '비 오는 날 실내에서 놀 곳', slug: 'travel-attractions-best-general-2' },
+  { key: '야경', chip: '야경', title: '야경 보러 갈 곳', slug: 'travel-attractions-best-general-3' },
 ] as const;
 
 export type Question = (typeof QUESTIONS)[number];

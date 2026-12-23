@@ -3,12 +3,14 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Foot } from '../../../components/Foot.tsx';
-import { People } from '../../../components/People.tsx';
+import { Hours } from '../../../components/Hours.tsx';
+import { SaveButton } from '../../../components/SaveButton.tsx';
 import { SearchBar } from '../../../components/SearchBar.tsx';
-import { about, clock, hour, LEVEL_TEXT, levelRank, people, type Live, type LiveResult } from '../../../lib/crowd.ts';
+import { about, clock, hour, levelRank, type Live, type LiveResult } from '../../../lib/crowd.ts';
 import type { Place } from '../../../lib/places.ts';
-import { hrefOf, nearbyFun, placeBySlug, shortName } from '../../../lib/search.ts';
+import { hrefOf, nearbyFun, placeBySlug, shortName, slugOf } from '../../../lib/search.ts';
 import { getLive } from '../../../lib/seoul.ts';
+import { skyAt } from '../../../lib/sky.ts';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,8 +46,8 @@ function quieter(live: Live) {
   const best = live.forecast.reduce<Live['forecast'][number] | undefined>((a, f) => (!a || f.max < a.max ? f : a), undefined);
   return best && best.max < live.min * 0.85 ? best : undefined;
 }
-const busiest = (live: Live) =>
-  live.forecast.reduce<Live['forecast'][number] | undefined>((a, f) => (!a || f.max > a.max ? f : a), undefined);
+
+const korean = (list: string) => list.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_, _y, m, d) => `${Number(m)}월 ${Number(d)}일`);
 
 async function LessCrowded({ place, live }: { place: Place; live: Live }) {
   const near = nearbyFun(place, 4);
@@ -81,19 +83,13 @@ async function LiveView({ place }: { place: Place }) {
   }
   const { live } = result;
   const less = quieter(live);
-  const most = busiest(live);
+  const most = live.ages?.reduce((a, b) => (b.rate > a.rate ? b : a));
+  const top = Math.max(...(live.ages?.map((a) => a.rate) ?? [1]));
+  const { weather } = live;
   return (
     <>
-      <section className="ground" style={{ paddingTop: 0 }}>
-        <div className="wrap live">
-          <People level={live.level} />
-          <p className="big">{live.min ? `${about(live)} 있어요` : `${about(live)}예요`}</p>
-          <p>
-            {LEVEL_TEXT[live.level]}. {people(live.min)}에서 {people(live.max)} 사이로 추정한 값이고,{' '}
-            {clock(live.at)}에 쟀어요.
-            {live.replaced && ' 서울시가 빈 값을 채워 넣은 숫자예요.'}
-          </p>
-        </div>
+      <section className="hero" data-sky={skyAt(Date.now())}>
+        <div className="wrap"><Hours live={live} /></div>
       </section>
       <div className="wrap">
         <dl className="facts">
@@ -105,6 +101,16 @@ async function LiveView({ place }: { place: Place }) {
               ) : '지금 값이 비어 있어요'}
             </dd>
           </div>
+          {weather && (
+            <div>
+              <dt>날씨</dt>
+              <dd>
+                <b>{weather.temp}도</b>
+                {weather.rain && <small>{weather.rain}</small>}
+                {weather.sunset && <small>해 지는 시각 {weather.sunset}</small>}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>덜 붐빌 때</dt>
             <dd>
@@ -113,12 +119,6 @@ async function LiveView({ place }: { place: Place }) {
               ) : live.forecast.length ? '앞으로 12시간 중 지금이 적은 편이에요' : '예측 자료가 없어요'}
             </dd>
           </div>
-          {most && most.min > live.max && (
-            <div>
-              <dt>가장 붐빌 때</dt>
-              <dd><b>{hour(most.at)}</b><small>{about(most)}까지 늘 거라고 예측해요</small></dd>
-            </div>
-          )}
           {live.level !== '여유' && (
             <div>
               <dt>가까운 덜 붐비는 곳</dt>
@@ -127,6 +127,36 @@ async function LiveView({ place }: { place: Place }) {
           )}
         </dl>
       </div>
+      {live.ages && most && (
+        <section className="wrap section">
+          <h2>지금은 {most.label}{/대$/.test(most.label) ? '가' : '이'} 가장 많아요</h2>
+          <ul className="ages">
+            {live.ages.map((a) => (
+              <li key={a.label}>
+                <span>{a.label}</span>
+                <span className="track"><i style={{ width: `${(a.rate / top) * 100}%` }} /></span>
+                <b>{Math.round(a.rate)}%</b>
+              </li>
+            ))}
+          </ul>
+          {live.visitors !== undefined && <p>이 동네에 살지 않는 사람이 {Math.round(live.visitors)}%예요.</p>}
+        </section>
+      )}
+      {live.events.length > 0 && (
+        <section className="wrap section">
+          <h2>지금 근처에서 하는 행사</h2>
+          <ul className="rows">
+            {live.events.map((e) => (
+              <li key={e.url}>
+                <a href={e.url} target="_blank" rel="noreferrer">
+                  <span><strong>{e.name}</strong><small>{e.place}</small></span>
+                  <span className="num"><small>{korean(e.until)}까지</small></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
@@ -141,16 +171,16 @@ export default async function PlacePage({ params, searchParams }: Props) {
     <>
       <SearchBar value={inside ?? name} />
       <main>
-        <div className="ground" style={{ paddingBottom: 14 }}>
+        <div className="place">
           <div className="wrap">
-            <h1>{inside ?? name}</h1>
+            <div className="head"><h1>{inside ?? name}</h1><SaveButton slug={slugOf(place)} /></div>
             {inside && <p className="lead">{inside}만 따로 잰 값은 없어서, {name} 일대의 사람 수를 보여드려요.</p>}
           </div>
         </div>
         <Suspense
           fallback={
-            <section className="ground" style={{ paddingTop: 0 }}>
-              <div className="wrap live"><p className="big">지금 사람 수를<br />불러오고 있어요</p></div>
+            <section className="hero" data-sky={skyAt(Date.now())}>
+              <div className="wrap"><p className="big">지금 사람 수를<br />불러오고 있어요</p></div>
             </section>
           }
         >

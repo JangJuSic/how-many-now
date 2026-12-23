@@ -1,6 +1,6 @@
 import { weekLabel } from '../lib/questions.ts';
 
-export function Foot({ week }: { week?: string }) {
+export function Foot({ week, map }: { week?: string; map?: boolean }) {
   return (
     <footer className="wrap foot">
       <p>
@@ -13,6 +13,7 @@ export function Foot({ week }: { week?: string }) {
           AI 추천 출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> ({weekLabel(week)} 측정)
         </p>
       )}
+      {map && <p>지도: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자</p>}
     </footer>
   );
 }
