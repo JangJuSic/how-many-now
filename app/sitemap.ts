@@ -5,6 +5,6 @@ import { hrefOf } from '../lib/search.ts';
 import { siteUrl } from '../lib/site.ts';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ['/', ...QUESTIONS.map((q) => `/go/${encodeURIComponent(q.key)}`), ...PLACES.map((p) => hrefOf(p))];
+  const paths = ['/', '/map', '/check', ...QUESTIONS.map((q) => `/go/${encodeURIComponent(q.key)}`), ...PLACES.map((p) => hrefOf(p))];
   return paths.map((path) => ({ url: siteUrl() + path }));
 }

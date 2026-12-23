@@ -116,7 +116,7 @@ export function Explorer({ dots, themes, unnamed, start, now }: Props) {
       <div className="wrap">
         {themes.length > 0 && (
           <nav className="chips" aria-label="어떤 날이에요?">
-            <Link href="/" scroll={false} prefetch={false} aria-current={!theme || undefined}>전체</Link>
+            <Link href="/map" scroll={false} prefetch={false} aria-current={!theme || undefined}>전체</Link>
             {themes.map((t) => (
               <Link key={t.key} href={`/go/${encodeURIComponent(t.key)}`} scroll={false} prefetch={false} aria-current={t.key === start || undefined}>
                 {t.chip}

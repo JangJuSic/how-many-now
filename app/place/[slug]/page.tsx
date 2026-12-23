@@ -5,6 +5,9 @@ import { Suspense } from 'react';
 import { Foot } from '../../../components/Foot.tsx';
 import { Hours } from '../../../components/Hours.tsx';
 import { SaveButton } from '../../../components/SaveButton.tsx';
+import { Said } from '../../../components/Stage.tsx';
+import { questionUrl, weekName } from '../../../lib/answers.ts';
+import { getSaid } from '../../../lib/said.ts';
 import { SearchBar } from '../../../components/SearchBar.tsx';
 import { about, clock, hour, levelRank, type Live, type LiveResult } from '../../../lib/crowd.ts';
 import type { Place } from '../../../lib/places.ts';
@@ -64,6 +67,26 @@ async function LessCrowded({ place, live }: { place: Place; live: Live }) {
       <b><Link href={hrefOf(best.place)} prefetch={false}>{shortName(best.place)}</Link></b>
       <small>{best.live.level}, {about(best.live)}. 직선거리 {best.km.toFixed(1)}km</small>
     </>
+  );
+}
+
+/** AI들이 이곳을 조용하다고 쓴 문장 */
+async function SaidHere({ place }: { place: Place }) {
+  const said = (await getSaid())?.said.filter((s) => s.place === place.name).slice(0, 4) ?? [];
+  if (!said.length) return null;
+  return (
+    <section className="wrap section">
+      <h2>AI는 조용하다고 했어요</h2>
+      <ul className="rows said">
+        {said.map((s) => (
+          <li key={s.ai + s.text}>
+            <a href={questionUrl(s.asked)}>
+              <span><q><Said scene={s} /></q><small>{s.ai}, {weekName(s.week)}. GenRank.com에서 답 보기</small></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -214,6 +237,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
         >
           <LiveView place={place} name={inside ?? name} />
         </Suspense>
+        <Suspense fallback={null}><SaidHere place={place} /></Suspense>
         <Suspense fallback={null}><Recommended place={place} inside={inside} /></Suspense>
       </main>
       <Foot />
