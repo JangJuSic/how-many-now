@@ -275,3 +275,5 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .plain { min-height: 44px; padding: 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .late { opacity: 0; animation: show .3s 4s forwards; font-weight: 500; font-size: 15px; }
 @keyframes show { to { opacity: 1; } }
+.said .first { display: flex; justify-content: space-between; gap: 12px; }
+.said .first b { white-space: nowrap; }

@@ -7,6 +7,9 @@ import { countPicks, weekLabel } from '../lib/questions.ts';
 import { busyByHour, mentioned, missedByAi } from '../lib/findings.ts';
 import type { Level } from '../lib/crowd.ts';
 import { PLACES } from '../lib/places.ts';
+import { quietQuotes } from '../lib/quotes.ts';
+import { collect, readWeek } from '../lib/answers.ts';
+import { calmAt, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-24T06:33:00+09:00');
@@ -111,4 +114,51 @@ test('조금 다르게 쓴 이름도 AI 답에 나온 것으로 친다', () => {
   const place = PLACES.find((p) => p.name === '명동 관광특구')!;
   assert.equal(mentioned(place, ['명동거리']), true);
   assert.equal(mentioned(place, ['서울숲', '북촌한옥마을']), false);
+});
+
+const quoted = (answer: string) => quietQuotes(answer).map((q) => [q.place, q.word]);
+
+test('AI 답에서 조용하다고 쓴 문장과 그 장소를 찾는다', () => {
+  assert.deepEqual(quoted('- **서촌마을**\n  - **추천 이유:** 고즈넉한 골목을 천천히 걷기 좋습니다.'), [['서촌', '고즈넉']]);
+  assert.deepEqual(quoted('* 정동길은 조용한 산책 데이트에 잘 맞는 길입니다.[2]'), [['덕수궁길·정동길', '조용']]);
+  assert.equal(quietQuotes('* 정동길은 조용한 산책 데이트에 잘 맞는 길입니다.[2]')[0].text, '정동길은 조용한 산책 데이트에 잘 맞는 길입니다.');
+});
+
+test('조용하다는 뜻이 아니거나 어느 곳인지 헷갈리면 쓰지 않는다', () => {
+  for (const answer of [
+    '- **서울숲**: 커플들 사이에서 조용히 알려진 정원도 들러 보세요.',
+    '- **경복궁**: 조용한 분위기를 원하시면 다른 곳도 알려드릴게요.',
+    '- **국립중앙박물관**: 반나절 정도 잡으면 여유롭게 볼 수 있습니다.',
+    '- **낙산공원**: 대학로 근처에 있는 고즈넉한 성곽길입니다.',
+    '- **해인사**: 산사의 고즈넉한 분위기를 느낄 수 있습니다.',
+    '- 경복궁과 서울숲은 모두 조용하게 걷기 좋은 곳입니다.',
+    '인사동 거리 | 전통 공예품과 기념품 | 고즈넉한 분위기',
+  ]) assert.deepEqual(quoted(answer), [], answer);
+});
+
+test('같은 AI가 여러 주에 되풀이한 문장은 새것 하나만 남긴다', () => {
+  const week = (week_start: string) => readWeek('places-best-general', {
+    week_start,
+    models: [{ model_id: 'a', name: '가 AI' }],
+    responses: [
+      { model_id: 'a', status: 'ok', response_text: '- 정동길은 조용한 산책에 잘 맞는 길입니다.' },
+      { model_id: 'b', status: 'failed', response_text: '- 정동길은 조용한 산책에 잘 맞는 길입니다.' },
+    ],
+  })!;
+  const all = collect([week('2026-12-13'), week('2026-12-20')]);
+  assert.deepEqual([all.answers, all.weeks.length, all.said.length], [2, 2, 1]);
+  assert.deepEqual([all.said[0].ai, all.said[0].week], ['가 AI', '2026-12-20']);
+  assert.equal(readWeek('places-best-general', {}), undefined);
+});
+
+test('무대의 사람 수는 자료를 따르고, 여유로운 때로 옮긴다', () => {
+  const r = parseLive(real(), NAME, now);
+  assert.ok(r.ok);
+  const unit = unitFor(r.live);
+  assert.equal(figures(r.live, unit), Math.round(r.live.min / unit));
+  assert.equal(standing('붐빔', 40).size, 40);
+  assert.equal(stepsOf(r.live).length, 13);
+  assert.ok(calmAt(r.live, null));
+  const calm = nextCalm(r.live, 6);
+  assert.ok(calm >= 0 && calmAt(r.live, stepsOf(r.live)[calm]));
 });

@@ -1,9 +1,9 @@
 import { PLACES, type Place } from './places.ts';
 
 /** AI가 "조용하다"는 뜻으로 쓴 말. "조용히 알려진"처럼 다른 뜻은 뺀다. */
-const QUIET = /고즈넉|한적|한산하|조용(?!히 알려|한 쪽)|차분한|차분하|여유롭|여유로[운움]|붐비지 않|붐비는 곳보다|북적이는 곳보다|사람(?:이|도) 적/;
-/** 조건을 달거나 되묻는 말은 그곳이 조용하다는 뜻이 아니다. */
-const NOT_A_CLAIM = /[?？]|알려주시면|선호하|원하시|원하면|원한다면|좋아하시|취향|또는 \*\*|복잡한 (?:도심|대도시)/;
+const QUIET = /고즈넉|한적|한산하|조용(?!히 알려|한 쪽)|차분한|차분하|여유롭|여유로[운움]|붐비지 않|붐비는 곳보다|사람(?:이|도) 적/;
+/** 조건을 달거나 되묻는 말, 관람 시간이 넉넉하다는 말은 그곳이 조용하다는 뜻이 아니다. */
+const NOT_A_CLAIM = /[?？]|알려주시면|선호하|원하시|원하면|원한다면|좋아하시|취향|또는 \*\*|복잡한 (?:도심|대도시)|반나절|하루 정도|시간 정도|정도 잡/;
 
 /** 언제 가야 하는지까지 말한 문장 */
 export const saysWhen = (text: string) => /평일|주말|이른|아침|오전|오후|저녁|\d+\s*시|붐비는 시간/.test(text);
@@ -62,7 +62,7 @@ export function quietQuotes(answer: string): Quote[] {
   const quotes: Quote[] = [];
   let item: { indent: number; names: Name[] } | undefined;
   for (const raw of answer.split('\n')) {
-    if (!raw.trim() || raw.trim().startsWith('|')) {
+    if (!raw.trim() || /^\s*\||\s\|\s/.test(raw)) {
       if (raw.trim()) item = undefined;
       continue;
     }
@@ -86,7 +86,9 @@ export function quietQuotes(answer: string): Quote[] {
       if (own.length && head && !placesIn(head).length) return;
       const names = own.length ? own : item?.names ?? [];
       if (names.length !== 1) return;
-      const body = i === 0 ? sentence.replace(/^(?:추천 이유|특징|이유|(?:추천 |핵심 )?포인트|분위기)\s*[:：]\s*/, '') : sentence;
+      let body = i === 0 ? sentence.replace(/^(?:추천 이유|특징|이유|(?:추천 |핵심 )?포인트|분위기)\s*[:：]\s*/, '') : sentence;
+      // 앞머리의 "경복궁:"은 제목이라 뗀다. 장소 이름은 화면에 따로 나온다.
+      if (i === 0 && head && /^\s*[:：]/.test(body.slice(plain(head).length)) && body.startsWith(plain(head))) body = body.slice(plain(head).length).replace(/^\s*[:：]\s*/, '');
       if (body.length < 12 || body.length > 140) return;
       quotes.push({ text: body, word, place: names[0].place.name, said: names[0].text, spot: names[0].spot });
     });

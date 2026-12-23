@@ -29,9 +29,12 @@ export async function QuietHome() {
       }];
     })
     // 지금 붐비는 곳, 그다음 오늘 가장 붐빌 곳부터. AI 말과 가장 다른 문장이 먼저 나온다.
+    // 같은 단계면 데이트 장소를 물은 답과 짧은 문장이 먼저다.
     .sort((a, b) =>
       levelRank(b.crowd.level) - levelRank(a.crowd.level) ||
       levelRank(peakOf(b.crowd).level) - levelRank(peakOf(a.crowd).level) ||
+      Number(b.asked.includes('데이트')) - Number(a.asked.includes('데이트')) ||
+      Number(a.text.length > 70) - Number(b.text.length > 70) ||
       peakOf(b.crowd).max / b.crowd.max - peakOf(a.crowd).max / a.crowd.max,
     );
 

@@ -80,11 +80,10 @@ export function Quiet({ scenes, crowds, now }: { scenes: Scene[]; crowds: Record
               <button type="button" aria-current={s.name === scenes[i].name || undefined} onClick={() => show(n)}>
                 <i className={LEVEL_CLASS[s.crowd.level]} />
                 <span>
-                  <strong>{s.name}</strong>
+                  <span className="first"><strong>{s.name}</strong><b>{about(s.crowd)}</b></span>
                   <q><Said scene={s} /></q>
-                  <small>{calmHours(s.crowd)}</small>
+                  <small>{clock(s.crowd.at)}에 잰 값. {calmHours(s.crowd)}</small>
                 </span>
-                <span className="num">{about(s.crowd)}<small>{clock(s.crowd.at)}</small></span>
               </button>
               <p className="why"><a href={s.questionUrl}>{s.ai}의 답 보기 ({s.week})</a></p>
             </li>
