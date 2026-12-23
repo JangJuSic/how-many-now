@@ -2,13 +2,13 @@
   --ink: #15181a;
   --text: var(--ink);
   --ground: #fff;
-  --land: #edf0f1;
-  --river: #9fcfe6;
+  --land: #f1f3f3;
+  --river: #d6e3ea;
   /* 붐비는 단계 색. 지도 바탕(--land)과의 대비를 확인한 값이다. */
-  --l0: #ee7f41;
-  --l1: #d9531f;
-  --l2: #ab3018;
-  --l3: #66140e;
+  --l0: #86b3b8;
+  --l1: #5f929c;
+  --l2: #42707f;
+  --l3: #2c4f61;
   --quiet: #edf0f1;
   --line: #dadee0;
   --soft: #4c5357;
@@ -163,7 +163,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .ages { margin: 14px 0 12px; display: grid; gap: 8px; }
 .ages li { display: grid; grid-template-columns: 76px 1fr 42px; align-items: center; gap: 10px; font-size: 15px; }
 .ages .track { height: 16px; }
-.ages i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: #d9531f; }
+.ages i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--l0); }
 .ages b { text-align: right; }
 
 .button {
