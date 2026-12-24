@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Air } from '../lib/air.ts';
 import { doorsAt, sayHours } from '../lib/doors.ts';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
@@ -36,8 +36,9 @@ export type Scene = {
 const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔: 'l3' } as const;
 
 const when = (at: number | null) => (at === null ? '지금' : hour(at));
+const to = (at: number | null) => (at === null ? '지금으로' : `${hour(at)}로`);
 
-/** AI의 말을 그 시각의 사람들이 덮는다. 옆으로 밀면 시각이 바뀌고, 여유로운 때에 말이 읽힌다. */
+/** AI의 말을 그 시각의 사람들이 덮는다. 누르면 한 시간씩 지나가고, 여유로운 때에 말이 읽힌다. */
 export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<string, Crowd>; onNext: () => void }) {
   const { crowd } = scene;
   const steps = useMemo(() => stepsOf(crowd), [crowd]);
@@ -47,8 +48,6 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
   const [shown, setShown] = useState(false);
   const meetings = useMeetings();
   const [air, setAir] = useState<Air>();
-  const drag = useRef<{ x: number; step: number } | undefined>(undefined);
-  const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let gone = false;
@@ -109,10 +108,9 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
     setGoal(undefined);
     setStep(n);
   };
-  const move = (e: React.PointerEvent) => {
-    if (!drag.current || !box.current) return;
-    go(drag.current.step + Math.round(((e.clientX - drag.current.x) / box.current.clientWidth) * steps.length));
-  };
+  // 그림 어디를 눌러도 다음 시각으로 간다. 마지막 시각에서는 지금으로 돌아온다.
+  const next = (step + 1) % steps.length;
+  const previewing = !touched && !shown && step > 0;
 
   return (
     <article className="stage">
@@ -120,13 +118,16 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
         <h2>{scene.name}</h2>
         <p>AI의 말 출처: <a href={scene.questionUrl}>GenRank.com 원문</a> <span className="wk">({scene.week})</span></p>
       </header>
-      <div
-        ref={box} className="floor"
-        onPointerDown={(e) => { setTouched(true); setGoal(undefined); drag.current = { x: e.clientX, step }; e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={move} onPointerUp={() => { drag.current = undefined; }} onPointerCancel={() => { drag.current = undefined; }}
-      >
+      <div className="floor">
         <Says text={scene.text} word={scene.word} crowd={crowd} at={at} entered={entered} />
-        {!touched && entered && steps.length > 1 && <span className="hint" aria-hidden="true">{step > 0 && !shown ? '시간을 미리 돌려 보는 중' : '← 옆으로 밀어 보세요 →'}</span>}
+        {steps.length > 1 && (
+          <>
+            <button type="button" className="next" onClick={() => go(next)}>
+              <span>{previewing ? '시간을 미리 돌려 보는 중' : `${touched ? '' : '눌러서 '}${to(steps[next])}${next ? ' ›' : ''}`}</span>
+            </button>
+            {step > 0 && !previewing && <button type="button" className="prev" onClick={() => go(step - 1)}><span>‹ {to(steps[step - 1])}</span></button>}
+          </>
+        )}
       </div>
 
       <dl className="reading" aria-live="polite">

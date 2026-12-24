@@ -1,4 +1,4 @@
-import { bestOrder, betterStart, compare, countLevels, firstChange, levelsIn, scoreOf, firstTimes, hoursOf, nearestThree, planQuery, readPlan, sayLevels, valuesOf, type Stop } from '../lib/flow.ts';
+import { bestOrder, betterStart, compare, countLevels, firstChange, levelsIn, scoreOf, firstTimes, hoursOf, nearestThree, planQuery, readPlan, sayLevels, valuesOf, visitAt, type Stop } from '../lib/flow.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -323,4 +323,14 @@ test('붐비더라도 문 연 때에 가는 순서를 고른다', () => {
   assert.notEqual(best.order[2], 0);
   assert.equal(best.counts[0], 0);
   assert.equal(scoreOf(stops, crowds, [1, 2, 0], times)[0], 1);
+});
+
+test('칸을 누르면 그곳에 가는 시각이 바뀌고 순서는 이른 시각부터다', () => {
+  const [a, b, c, d] = [13, 15, 17, 19];
+  // 빈 시각으로 옮기면 뒤로 간다
+  assert.deepEqual(visitAt([0, 1, 2], [a, b, c], 0, d), { order: [1, 2, 0], times: [b, c, d] });
+  // 다른 곳에 가던 시각이면 둘이 맞바꾼다
+  assert.deepEqual(visitAt([0, 1, 2], [a, b, c], 0, c), { order: [2, 1, 0], times: [a, b, c] });
+  // 이미 그 시각이면 그대로다
+  assert.deepEqual(visitAt([2, 1, 0], [a, b, c], 1, b), { order: [2, 1, 0], times: [a, b, c] });
 });

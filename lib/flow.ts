@@ -149,6 +149,15 @@ export function band(values: (Value | undefined)[], x: number, y: (row: number) 
   });
 }
 
+/** 한 곳을 t에 가게 바꾼 계획. 그 시각에 가던 곳이 있으면 둘이 시각을 맞바꾸고, 순서는 늘 이른 시각부터다. */
+export function visitAt(order: number[], times: number[], stop: number, t: number) {
+  const was = times[order.indexOf(stop)];
+  const plan = order
+    .map((s, i) => ({ s, t: s === stop ? t : times[i] === t ? was : times[i] }))
+    .sort((a, b) => a.t - b.t);
+  return { order: plan.map((p) => p.s), times: plan.map((p) => p.t) };
+}
+
 /** 가는 곳을 잇는 한 줄 */
 export function route(points: { x: number; y: number }[]) {
   const n = (v: number) => Number(v.toFixed(1));

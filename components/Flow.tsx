@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { Air } from '../lib/air.ts';
 import { about, clock, crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { CHECKED, doorsAt, sayHours } from '../lib/doors.ts';
-import { band, bestOrder, betterStart, compare, doorsIn, firstChange, kmBetween, levelsIn, planQuery, route, sayLevels, scoreOf, valuesOf, type Crowds, type Stop, type Value } from '../lib/flow.ts';
+import { band, bestOrder, betterStart, compare, doorsIn, firstChange, kmBetween, levelsIn, planQuery, route, sayLevels, scoreOf, valuesOf, visitAt, type Crowds, type Stop, type Value } from '../lib/flow.ts';
 import type { Answer } from '../lib/outing.ts';
 import { Picture } from './Picture.tsx';
 import { useMeetings } from './promises.ts';
@@ -78,8 +78,6 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
   const [times, setTimes] = useState(givenTimes);
   const [air, setAir] = useState(givenAir);
   const meetings = useMeetings();
-  const chart = useRef<SVGSVGElement>(null);
-  const drag = useRef<number | undefined>(undefined);
   const help = useId();
 
   // 먼지는 장소를 바꿀 때마다 새로 받는다. 못 받으면 모른다고 적는다.
@@ -147,12 +145,10 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
       const t = hours[Math.max(low, Math.min(high, row))];
       return t === undefined || t === old[i] ? old : old.map((x, n) => (n === i ? t : x));
     });
-  const pull = (e: PointerEvent) => {
-    if (drag.current === undefined || !chart.current) return;
-    const box = chart.current.getBoundingClientRect();
-    const scale = W / box.width;
-    swap(drag.current, Math.max(0, Math.min(stops.length - 1, Math.floor(((e.clientX - box.left) * scale - LEFT) / wide))));
-    move(drag.current, Math.round(((e.clientY - box.top) * scale - TOP) / ROW));
+  const tap = (col: number, t: number) => {
+    const plan = visitAt(order, times, col, t);
+    setOrder(plan.order);
+    setTimes(plan.times);
   };
   const press = (e: KeyboardEvent, i: number) => {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -187,7 +183,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
         )}
         <div className="pic">
           <div className="names" style={{ paddingLeft: `${(LEFT / W) * 100}%` }} aria-hidden="true">{stops.map((s) => <b key={s.key} className={s.name.length > 6 ? 'long' : undefined}>{s.name}</b>)}</div>
-        <svg ref={chart} viewBox={`0 0 ${W} ${yOf(hours.length - 1) + TOP}`} role="group" aria-label={`시각별로 붐비는 정도와 가는 순서. ${words}`}>
+        <svg viewBox={`0 0 ${W} ${yOf(hours.length - 1) + TOP}`} role="group" aria-label={`시각별로 붐비는 정도와 가는 순서. ${words}`}>
           {hours.map((t, row) => (
             <g key={t}>
               <path className="rule" d={`M${LEFT - 4} ${yOf(row)}H${W}`} />
@@ -195,6 +191,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
             </g>
           ))}
           {bands.map((parts, col) => parts.map((p, i) => <path key={`${col} ${i}`} className={`band ${doorsAt(stops[col].name, hours[p.row]).state === 'closed' ? 'shut' : LEVEL_CLASS[p.level]}`} d={p.d} />))}
+          {stops.map((s, col) => hours.map((t, row) => <rect key={`${s.key} ${t}`} className="cell" x={LEFT + wide * col} y={yOf(row) - ROW / 2} width={wide} height={ROW} onClick={() => tap(col, t)} />))}
           <path className="way under" d={route(points)} />
           <path className="way" d={route(points)} />
           {points.map((p, i) => (
@@ -202,15 +199,13 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
               key={i} className="dot-stop" role="button" tabIndex={0} transform={`translate(${p.x} ${p.y})`}
               aria-label={`${NTH[i]}, ${hour(times[i])} ${stops[order[i]].name}, ${shut[i] ? '문 닫음' : values[i]?.level ?? '모름'}`} aria-describedby={help}
               onKeyDown={(e) => press(e, i)}
-              onPointerDown={(e) => { drag.current = i; e.currentTarget.setPointerCapture(e.pointerId); }}
-              onPointerMove={pull} onPointerUp={() => { drag.current = undefined; }} onPointerCancel={() => { drag.current = undefined; }}
             >
               <circle className="grab" r="24" /><rect x="-14" y="-14" width="28" height="28" rx="6" /><text y="5.5">{i + 1}</text>
             </g>
           ))}
         </svg>
         </div>
-        <p className="key" id={help}><span>넓을수록 사람이 많고 진할수록 붐벼요.</span> {hours.some((t) => stops.some((s) => doorsAt(s.name, t).state === 'closed')) && <span>회색은 문 닫은 때예요.</span>} <span>번호를 끌면 순서와 시각이 바뀌어요.</span></p>
+        <p className="key" id={help}><span>넓을수록 사람이 많고 진할수록 붐벼요.</span> {hours.some((t) => stops.some((s) => doorsAt(s.name, t).state === 'closed')) && <span>회색은 문 닫은 때예요.</span>} <span>칸을 누르면 그 시각에 가요.</span></p>
       </div>
 
       <div className="do">
