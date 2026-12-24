@@ -27,7 +27,8 @@ test('실제 응답에서 사람 수, 시각, 먼지, 예측을 읽는다', () =
   assert.equal(r.live.forecast.length, 12);
   assert.equal(r.live.ages?.length, 8);
   assert.equal(r.live.visitors, 81);
-  assert.deepEqual(r.live.weather, { temp: 2.5, rain: '비 또는 눈 소식이 없어요.', sunset: '17:19' });
+  assert.deepEqual([r.live.weather?.temp, r.live.weather?.rain, r.live.weather?.sunset], [2.5, '비 또는 눈 소식이 없어요.', '17:19']);
+  assert.deepEqual([r.live.coarse?.label, r.live.coarse?.value, clock(r.live.coarse!.at)], ['보통', 56, '오전 6:30']);
 });
 
 test('다른 곳의 값은 보여주지 않는다', () => {
