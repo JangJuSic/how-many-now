@@ -11,13 +11,13 @@ export function HomeView() {
     <>
       <header className="wrap board mast">
         <Link href="/" className="brand">{SITE_NAME}</Link>
-        <h1>AI가 고른 세 곳,<br />사람들과 엇갈려 가기</h1>
-        <p>데이트나 가족 외출에서 사람에 치이지 않는 순서를 찾아요. <Link href="/check">내가 받은 AI 답으로 하기</Link></p>
+        <h1>서울 나들이 세 곳,<br />사람들과 엇갈려 가기</h1>
+        <p>데이트나 가족 외출에서 사람에 치이지 않는 순서를 찾아요.</p>
       </header>
       <main>
         <Suspense fallback={<Waiting />}><FlowHome /></Suspense>
         <details className="wrap fold asked">
-          <summary>AI에게 이렇게 물었어요</summary>
+          <summary>장소는 어디서 가져왔나요?</summary>
           <p>GenRank.com이 여러 AI에게 매주 같은 질문을 하고 모은 답이에요.</p>
           <ul>
             {ASKED.map((q) => (

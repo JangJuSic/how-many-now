@@ -132,19 +132,19 @@ export function readPlan(p: unknown, t: unknown, now: number): { keys: string[];
 
 /** 시각이 아래로 흐르는 띠. 넓이는 그곳에서 가장 많을 때와 견준 사람 수다. */
 export function band(values: (Value | undefined)[], x: number, y: (row: number) => number, half: number) {
-  const row = y(1) - y(0);
+  const tall = (y(1) - y(0)) * 0.86;
+  const r = tall / 7;
   const most = Math.max(...values.map((v) => v?.max ?? 0), 1);
-  const w = values.map((v) => (v ? Math.max(5, (v.max / most) * half) : 0));
+  const n = (v: number) => Number(v.toFixed(1));
   return values.flatMap((v, i) => {
     if (!v) return [];
-    const [up, down] = [i && w[i - 1] ? (w[i - 1] + w[i]) / 2 : w[i], w[i + 1] ? (w[i + 1] + w[i]) / 2 : w[i]];
-    const [top, mid, end] = [y(i) - row / 2, y(i), y(i) + row / 2 + 0.4];
-    const c = row / 5;
-    const n = (v: number) => Number(v.toFixed(1));
+    const w = Math.max(8, (v.max / most) * half);
+    const side = n(tall - 2 * r);
+    const c = `a${n(r)} ${n(r)} 0 0 1`;
     return [{
       level: v.level,
       row: i,
-      d: `M${n(x - up)} ${n(top)}Q${n(x - w[i])} ${n(mid - c)} ${n(x - w[i])} ${n(mid)}Q${n(x - w[i])} ${n(mid + c)} ${n(x - down)} ${n(end)}H${n(x + down)}Q${n(x + w[i])} ${n(mid + c)} ${n(x + w[i])} ${n(mid)}Q${n(x + w[i])} ${n(mid - c)} ${n(x + up)} ${n(top)}Z`,
+      d: `M${n(x - w + r)} ${n(y(i) - tall / 2)}h${n(2 * (w - r))}${c} ${n(r)} ${n(r)}v${side}${c} ${n(-r)} ${n(r)}h${n(-2 * (w - r))}${c} ${n(-r)} ${n(-r)}v${n(-side)}${c} ${n(r)} ${n(-r)}Z`,
     }];
   });
 }

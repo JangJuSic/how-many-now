@@ -125,7 +125,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
 
   const closed = order.flatMap((s, i) => (shut[i] ? [stops[s].name] : []));
   const title = closed.length
-    ? <>{answer && !own && !changed ? 'AI 답의 순서로 가면' : '이 순서로 가면'}<br />{closed.length === 1 ? `${withParticle(closed[0])} 닫혀 있어요` : `${closed.length === 2 ? '두' : '세'} 곳이 닫혀 있어요`}</>
+    ? <>이 순서로 가면<br />{closed.length === 1 ? `${withParticle(closed[0])} 닫혀 있어요` : `${closed.length === 2 ? '두' : '세'} 곳이 닫혀 있어요`}</>
     : helped && doors < 0
     ? <>순서만 바꾸면<br />문 닫는 때를 피해요</>
     : helped && change
@@ -133,7 +133,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
       ? <>순서만 바꾸면<br />{stops.length === 3 ? '셋' : '둘'} 다 덜 붐벼요</>
       : <>순서만 바꾸면<br />{change.level}이 {change.from}곳에서 {change.to}곳으로</>
     : better
-      ? <>{answer && !own && !changed ? 'AI 답의 순서로 가면' : '이 순서로 가면'}<br />{sayLevels(values)}</>
+      ? <>이 순서로 가면<br />{sayLevels(values)}</>
       : <>이 시각에는<br />이 순서가 가장 나아요</>;
 
   /** i번째로 가는 곳을 col 자리와 바꾼다. */
@@ -174,7 +174,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
       <div className="look">
         <h2 aria-live="polite">{title}</h2>
         {answer && !own && (
-          <p className="source">“{answer.asked}”에 대한 {answer.ai}의 답이에요. <span className="wk">출처: <a href={answer.url}>GenRank.com 원문</a> ({answer.week})</span></p>
+          <p className="source">장소 출처: <a href={answer.url}>GenRank.com 원문</a> ({answer.week})</p>
         )}
         {!better && closed.length > 0 && <p className="source">이 시각에는 순서를 바꿔도 문 연 때에 다 갈 수 없어요. 시각이나 갈 곳을 바꿔 보세요.</p>}
         {better && <div className="actions"><button type="button" onClick={() => setOrder(best.order)}>{closed.length && best.counts[0] < counts[0] ? '문 연 때 가는 순서로 바꾸기' : '덜 붐비는 순서로 바꾸기'}</button></div>}
@@ -205,7 +205,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
               onPointerDown={(e) => { drag.current = i; e.currentTarget.setPointerCapture(e.pointerId); }}
               onPointerMove={pull} onPointerUp={() => { drag.current = undefined; }} onPointerCancel={() => { drag.current = undefined; }}
             >
-              <circle className="grab" r="24" /><circle r="14.5" /><text y="5.5">{i + 1}</text>
+              <circle className="grab" r="24" /><rect x="-14" y="-14" width="28" height="28" rx="6" /><text y="5.5">{i + 1}</text>
             </g>
           ))}
         </svg>
@@ -245,7 +245,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
                     {hours.map((t) => <option key={t} value={t} disabled={(i > 0 && t <= times[i - 1]) || (i < times.length - 1 && t >= times[i + 1])}>{hour(t)}</option>)}
                   </select>
                   <select aria-label={`${NTH[i]} 갈 곳`} className="where" value={stops[s].key} onChange={(e) => replace(i, e.target.value)}>
-                    <optgroup label={answer ? '이 AI 답에 나온 곳' : '받은 계획'}>{fromAnswer.filter(others(i)).map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}</optgroup>
+                    <optgroup label={answer ? '함께 추천된 곳' : '받은 계획'}>{fromAnswer.filter(others(i)).map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}</optgroup>
                     <optgroup label="서울의 다른 놀 곳">{places.filter((p) => !fromAnswer.some((f) => f.slug === p.slug)).filter(others(i)).map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}</optgroup>
                   </select>
                   </span>
@@ -283,7 +283,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
             ))}
           </ul>
           <p>
-            {answer && !own && 'AI 답에 나온 서울의 놀 곳 중 서로 가장 가까운 세 곳을, 답에 나온 순서 그대로 놓았어요. AI가 이 순서로 가라고 한 것은 아니에요. AI 답 목록은 순서를 바꾸면 많이 달라지는 답부터예요. '}
+            {answer && !own && `장소는 “${answer.asked}”라는 질문에 ${answer.ai}가 한 답에서 가져왔어요. GenRank.com이 모은 답이에요. 답에 나온 서울의 놀 곳 중 서로 가장 가까운 세 곳을, 답에 나온 순서 그대로 놓았어요. AI가 이 순서로 가라고 한 것은 아니에요. 장소 목록은 순서를 바꾸면 많이 달라지는 답부터예요. `}
             가능한 순서를 모두 견줘서 문 닫은 때에 걸리지 않고 ‘붐빔’이 가장 적은 순서를 골라요. 같으면 ‘약간 붐빔’이 적은 순서, 그것도 같으면 덜 움직이는 순서예요.
             사람 수는 그 장소가 있는 구역 전체의 값이고, {measured ? `${clock(measured)}에 잰 자료로 만든 ` : ''}서울시의 예측이에요. 먼지의 단위는 ㎍/㎥예요. 문 닫기 한 시간 전부터는 닫힌 것으로 보고, 여는 시간을 확인하지 못한 곳은 저녁에 권하지 않아요. 이동 시간은 넣지 않았고, 여는 시간은 그날 바뀔 수 있으니 나서기 전에 공식 안내를 보세요.
           </p>
@@ -300,11 +300,11 @@ export function Answers({ answers, ...rest }: { answers: Answer[] } & Omit<Props
   return (
     <>
       <p className="which">
-        <label htmlFor="which">AI 답 고르기</label>
+        <label htmlFor="which">다른 장소 보기</label>
         <select id="which" value={id} onChange={(e) => setId(e.target.value)}>
           {[...new Set(answers.map((a) => a.asked))].map((asked) => (
             <optgroup key={asked} label={asked}>
-              {answers.filter((a) => a.asked === asked).map((a) => <option key={a.id} value={a.id}>{a.ai}: {a.stops.map((s) => s.name).join(', ')}</option>)}
+              {answers.filter((a) => a.asked === asked).map((a) => <option key={a.id} value={a.id}>{a.stops.map((s) => s.name).join(', ')}</option>)}
             </optgroup>
           ))}
         </select>
