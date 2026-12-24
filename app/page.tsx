@@ -21,7 +21,7 @@ export default function Home() {
       <header className="wrap mast">
         <Link href="/" className="brand">{SITE_NAME}</Link>
         <h1>AI가 조용하다던 그곳,<br />지금 몇 명?</h1>
-        <p>AI가 골라 준 데이트 장소를 보내기 전에 확인하세요.</p>
+        <p>약속 잡기 전에, AI 말이 진짜인지 확인하세요.</p>
       </header>
       <main>
         <Suspense fallback={<div className="wrap waiting"><p>AI 문장과 지금 사람 수를 불러오고 있어요</p><p className="late">평소보다 오래 걸리고 있어요. 서울시 자료가 늦게 오는 것 같아요.</p></div>}>

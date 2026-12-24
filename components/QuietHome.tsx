@@ -4,7 +4,7 @@ import { crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { isBusy } from '../lib/findings.ts';
 import { getSaid } from '../lib/said.ts';
 import { PLACES } from '../lib/places.ts';
-import { shortName, slugOf } from '../lib/search.ts';
+import { nearbyFun, shortName, slugOf } from '../lib/search.ts';
 import { getMap } from '../lib/seoul.ts';
 import { Foot } from './Foot.tsx';
 import { Quiet } from './Quiet.tsx';
@@ -26,6 +26,7 @@ export async function QuietHome() {
       return [{
         id: `${i}`, slug: slugOf(place), name: s.spot ?? area, area, text: s.text, word: s.word, ai: s.ai,
         asked: askedText(s.asked), week: weekName(s.week), questionUrl: questionUrl(s.asked), entityUrl: s.entity && entityUrl(s.entity), crowd,
+        near: nearbyFun(place, 20).filter((n) => n.km <= 4 && crowds[slugOf(n.place)]).map((n) => ({ slug: slugOf(n.place), name: shortName(n.place), km: n.km })),
       }];
     })
     // 지금 붐비는 곳, 그다음 오늘 가장 붐빌 곳부터. AI 말과 가장 다른 문장이 먼저 나온다.
@@ -55,16 +56,18 @@ export async function QuietHome() {
 
   return (
     <>
+      {busyAt(worst) > 0 && (
+        <div className="wrap finding">
+          <p>AI가 조용하다던 {busyAt(worst) === places.length ? <><b>{places.length}곳 모두</b> </> : <>{places.length}곳 중 <b>{busyAt(worst)}곳</b>, </>}{worst === null ? '지금 붐벼요' : <>{hour(worst)}엔 붐벼요 <small>서울시 예측</small></>}</p>
+          <span aria-hidden="true">{places.map((p, i) => <i key={p.slug} className={i < busyAt(worst) ? 'busy' : undefined} />)}</span>
+        </div>
+      )}
       <Quiet scenes={scenes} crowds={crowds} now={Date.now()}>
         <section className="wrap list">
-          <h2>
-            {busyAt(worst) > 0
-              ? `AI가 조용하다던 ${places.length}곳 중 ${busyAt(worst)}곳이 ${worst === null ? '지금 붐벼요' : `${hour(worst)}에 붐빈다고 예측돼요`}`
-              : `AI가 조용하다던 ${places.length}곳이 앞으로 12시간은 붐비지 않아요`}
-          </h2>
+          <h2>{timed * 5 < found!.said.length ? 'AI는 언제 가야 하는지 거의 말하지 않아요' : 'AI가 쓴 문장을 세어 봤어요'}</h2>
           <p className="fact">
             AI들의 답 {found!.answers.toLocaleString('ko-KR')}개에서 서울의 놀 곳이 조용하거나 여유롭다고 쓴 문장을 <b>{found!.said.length}개</b> 찾았어요.
-            {' '}언제 가야 하는지까지 말한 문장은 <b>{timed}개</b>예요.
+            {' '}언제 가면 되는지까지 말한 문장은 <b>{timed}개</b>예요.
           </p>
         </section>
       </Quiet>

@@ -9,7 +9,7 @@ import type { Level } from '../lib/crowd.ts';
 import { PLACES } from '../lib/places.ts';
 import { quietQuotes } from '../lib/quotes.ts';
 import { collect, readWeek } from '../lib/answers.ts';
-import { calmAt, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
+import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-24T06:33:00+09:00');
@@ -171,4 +171,16 @@ test('제목과 출처 번호를 떼고 문장만 남긴다', () => {
   assert.equal(quietQuotes('- **더현대 서울:** 실내 정원에서 여유롭게 시간을 보내기 좋습니다.')[0].text, '실내 정원에서 여유롭게 시간을 보내기 좋습니다.');
   assert.equal(quietQuotes('- **서울숲**은 여유롭게 걷기 좋은 곳입니다.')[0].text, '서울숲은 여유롭게 걷기 좋은 곳입니다.');
   assert.equal(quietQuotes('- 서순라길은 돌담길 따라 걷는 조용한 산책로 1 .')[0].text, '서순라길은 돌담길 따라 걷는 조용한 산책로.');
+});
+
+test('붐빌 때는 같은 시각에 더 한적한 가까운 곳 하나를 고른다', () => {
+  const at = now + 3600e3;
+  const crowd = (level: Level) => ({ min: 100, max: 200, level: '붐빔' as Level, at: now, forecast: [{ at, min: 100, max: 200, level }] });
+  const crowds = { a: crowd('약간 붐빔'), b: crowd('보통'), c: crowd('여유') };
+  const near = [{ slug: 'a', name: '가', km: 0.5 }, { slug: 'b', name: '나', km: 1 }, { slug: 'c', name: '다', km: 2 }, { slug: 'x', name: '없음', km: 0.1 }];
+  assert.equal(calmerNear(near, crowds, at, '붐빔')?.slug, 'c');
+  assert.equal(calmerNear(near.slice(0, 2), crowds, at, '붐빔')?.slug, 'b');
+  assert.equal(calmerNear(near.slice(0, 1), crowds, at, '붐빔'), undefined);
+  assert.equal(calmerNear(near, crowds, null, '붐빔'), undefined);
+  assert.equal(claimIn('길은 “조용하고, 차분한” 곳', '조용'), '조용하고');
 });

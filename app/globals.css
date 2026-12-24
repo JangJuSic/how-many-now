@@ -216,14 +216,21 @@ ul { list-style: none; margin: 0; padding: 0; }
 .mast h1 { font-size: clamp(26px, 8.6vw, 46px); letter-spacing: -.02em; margin: 4px 0 8px; }
 .mast p { font-size: 15px; }
 .stage { padding-top: 14px; }
-.asker { font-size: 14px; color: var(--soft); line-height: 1.45; }
-.asker b { color: var(--ink); }
+.finding { margin-top: 12px; }
+.finding p { font-size: 18px; font-weight: 700; line-height: 1.4; }
+.finding b { font-size: 22px; font-weight: 900; }
+.finding small { font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
+.finding > span { display: flex; gap: 4px; margin-top: 6px; }
+.finding i { flex: 0 1 16px; aspect-ratio: 1; border-radius: 50%; background: var(--l0); border: 1px solid var(--l3); }
+.finding i.busy { background: var(--l3); }
+.answer { font-size: 15px; line-height: 1.5; }
+.answer span { font-size: 13px; color: var(--soft); }
+.answer mark { font-weight: 900; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .floor {
-  position: relative; height: clamp(270px, 74vw, 400px); margin-top: 8px; overflow: hidden; display: grid; place-items: center;
+  position: relative; height: clamp(200px, 56vw, 340px); margin-top: 8px; overflow: hidden; display: grid; place-items: center;
   border-block: 2px solid var(--ink); background: #fff; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
-.floor blockquote { margin: 0; width: 84%; text-align: center; font-size: clamp(21px, 6.2vw, 32px); font-weight: 900; line-height: 1.42; letter-spacing: -.01em; }
-.floor blockquote.long { font-size: clamp(18px, 5vw, 27px); }
+.claim { font-size: clamp(56px, 19vw, 120px); font-weight: 900; letter-spacing: -.04em; line-height: 1; white-space: nowrap; }
 mark { background: none; color: inherit; text-decoration: underline 3px var(--l3); text-underline-offset: 5px; }
 .people { position: absolute; inset: 0; pointer-events: none; }
 .people i {
@@ -237,7 +244,10 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .people i:nth-child(5n)::before, .people i:nth-child(5n)::after { background: var(--l3); }
 .people i.in { opacity: 1; transform: none; }
 .hint { position: absolute; z-index: 1; white-space: nowrap; bottom: 10px; padding: 6px 13px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; }
-.unit { font-size: 13px; color: var(--soft); text-align: right; margin-top: 4px; }
+.when { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.when small { font-size: 13px; color: var(--soft); }
+.tag { padding: 2px 9px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; }
+.tag.guess { border-style: dashed; background: #fff; color: var(--ink); }
 .verdict { font-size: clamp(23px, 6.8vw, 34px); font-weight: 900; line-height: 1.28; letter-spacing: -.01em; margin-top: 4px; }
 .verdict span { white-space: nowrap; }
 .basis { font-size: 15px; margin-top: 6px; }
@@ -277,3 +287,15 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 @keyframes show { to { opacity: 1; } }
 .said .first { display: flex; justify-content: space-between; gap: 12px; }
 .said .first b { white-space: nowrap; }
+
+.instead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--l2); border-radius: 10px; }
+.instead p { font-size: 14px; line-height: 1.4; min-width: 0; }
+.instead strong { display: block; font-size: 18px; }
+.instead strong span { white-space: nowrap; }
+.instead small { font-size: 13px; color: var(--soft); }
+.instead button { flex: none; max-width: 42%; min-height: 48px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 15px; font-weight: 700; }
+@media (min-width: 700px) {
+  .people i::before { width: 36px; height: 32px; margin-left: -18px; border-radius: 18px 18px 7px 7px; }
+  .people i::after { width: 22px; height: 22px; margin-left: -11px; }
+  .people i { width: 36px; height: 54px; margin: -27px 0 0 -18px; }
+}

@@ -69,7 +69,7 @@ export function Quiet({ scenes, crowds, now, children }: { scenes: Scene[]; crow
   return (
     <>
       <div className="wrap" ref={top}>
-        <Stage key={scenes[i].id} scene={scenes[i]} onNext={() => show((i + 1) % scenes.length)} />
+        <Stage key={scenes[i].id} scene={scenes[i]} crowds={crowds} onNext={() => show((i + 1) % scenes.length)} />
       </div>
       <Meetings crowds={crowds} now={now} />
       {children}

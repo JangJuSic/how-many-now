@@ -47,3 +47,20 @@ export function nextCalm(crowd: Crowd, i: number) {
   const after = steps.findIndex((at, n) => n > i && calmAt(crowd, at));
   return after >= 0 ? after : steps.findIndex((at) => calmAt(crowd, at));
 }
+
+/** 문장에서 조용하다고 말한 어절. 무대 가운데에 크게 세운다. */
+export const claimIn = (text: string, word: string) =>
+  (text.split(/\s+/).find((w) => w.includes(word)) ?? word).replace(/^[^가-힣]+|[^가-힣]+$/g, '');
+
+export type Near = { slug: string; name: string; km: number };
+
+/** 같은 시각에 더 한적한 가까운 곳 하나. 여유로운 곳을 먼저, 없으면 보통인 곳을 고른다. */
+export function calmerNear(near: Near[], crowds: Record<string, Crowd>, at: number | null, level: Level) {
+  const found = near
+    .flatMap((n) => {
+      const value = crowds[n.slug] && crowdAt(crowds[n.slug], at);
+      return value && levelRank(value.level) < Math.min(2, levelRank(level)) ? [{ ...n, value }] : [];
+    })
+    .sort((a, b) => levelRank(a.value.level) - levelRank(b.value.level) || a.km - b.km);
+  return found.at(0);
+}
