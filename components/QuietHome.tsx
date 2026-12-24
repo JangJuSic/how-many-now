@@ -51,11 +51,12 @@ export async function QuietHome({ who }: { who: Who }) {
 
   const places = [...new Map(scenes.map((s) => [s.slug, s])).values()];
   const steps = [...new Set(places.flatMap((p) => p.crowd.forecast.map((f) => f.at)))].sort((a, b) => a - b);
-  const busyAt = (at: number | null) => places.filter((p) => { const v = crowdAt(p.crowd, at); return v && isBusy(v.level); }).length;
-  const worst = steps.reduce<number | null>((a, at) => (busyAt(at) > busyAt(a) ? at : a), null);
   // 표에 적힌 단계와 어긋나지 않게 '여유'인 곳만 센다. 그 시각의 값이 없는 곳은 뺀다.
-  const known = places.flatMap((p) => crowdAt(p.crowd, worst) ?? []);
-  const calm = known.filter((v) => !isBusy(v.level)).length;
+  const levelsAt = (at: number | null) => places.flatMap((p) => crowdAt(p.crowd, at)?.level ?? []);
+  const notCalm = (at: number | null) => levelsAt(at).filter((l) => l !== '여유').length;
+  const worst = steps.reduce<number | null>((a, at) => (notCalm(at) > notCalm(a) ? at : a), null);
+  const known = levelsAt(worst).length;
+  const calm = known - notCalm(worst);
   const timed = withTime(found!.said);
   const latest = found!.weeks[0];
   const next = new Date(Date.parse(`${latest}T00:00:00Z`) + 7 * 86400e3).toISOString().slice(0, 10);
@@ -66,7 +67,7 @@ export async function QuietHome({ who }: { who: Who }) {
   return (
     <>
       <Quiet scenes={scenes} crowds={crowds} now={Date.now()} news={news} worst={worst} headline={
-        <h2>AI가 조용하다던 {known.length}곳 중 {worst === null ? '지금' : `${hour(worst)}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</h2>
+        <h2>AI가 조용하다던 {known}곳 중 {worst === null ? '지금' : `${hour(worst)}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</h2>
       }>
         <section className="wrap list">
           <h2>{timed * 5 < found!.said.length ? 'AI는 언제 가야 하는지 거의 말하지 않아요' : 'AI가 쓴 문장을 세어 봤어요'}</h2>
@@ -79,7 +80,7 @@ export async function QuietHome({ who }: { who: Who }) {
       <details className="wrap fold">
         <summary>이렇게 셌어요</summary>
         <p>
-          조용한지는 소리를 재지 않고 사람 수로만 봐요. 서울시가 정한 네 단계 중 ‘여유’일 때 AI 말과 맞는다고 하고, ‘약간 붐빔’부터는 여유로운 곳으로 세지 않았어요. 사람 수가 비슷해도 장소에 따라 단계가 달라요. 곳 수는 고른 외출에 맞는 질문만 세고, 열 때마다 새로 세요.
+          조용한지는 소리를 재지 않고 사람 수로만 봐요. 서울시가 정한 네 단계 중 ‘여유’인 곳만 여유로운 곳으로 셌고, ‘보통’은 세지 않았어요. 사람 수가 비슷해도 장소에 따라 단계가 달라요. 곳 수는 고른 외출에 맞는 질문만 세고, 열 때마다 새로 세요.
           문장은 AI가 쓴 그대로이고, 출처는 GenRank.com이에요 ({weekName(found!.weeks.at(-1)!)}부터 {weekName(found!.weeks[0])}까지 측정).
         </p>
       </details>
