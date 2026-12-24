@@ -10,7 +10,7 @@ const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔:
 const WILL_BE: Record<Level, string> = { 여유: '여유로울', 보통: '보통일', '약간 붐빔': '약간 붐빌', 붐빔: '붐빌' };
 
 /** 지금과 앞으로 12시간. 막대를 누르면 위의 큰 숫자가 그 시각 값으로 바뀐다. */
-export function Hours({ live, name }: { name: string; live: Pick<Live, 'level' | 'min' | 'max' | 'at' | 'forecast' | 'replaced'> }) {
+export function Hours({ live, name, path }: { name: string; path: string; live: Pick<Live, 'level' | 'min' | 'max' | 'at' | 'forecast' | 'replaced'> }) {
   const [i, setI] = useState(0);
   const bars: (Forecast | typeof live)[] = [live, ...live.forecast];
   const top = Math.max(...bars.map((b) => b.max), 1);
@@ -41,6 +41,7 @@ export function Hours({ live, name }: { name: string; live: Pick<Live, 'level' |
       {live.forecast.length > 0 && <p className="more">막대를 눌러 만날 시각을 고르세요.</p>}
       <div className="actions">
         <Share
+          path={i === 0 ? path : `${path}?at=${on.at}`}
           text={i === 0
             ? `${name}, 지금 ${about(live)}. ${LEVEL_TEXT[live.level]}. (${clock(live.at)}에 잰 추정값)`
             : `${hour(on.at)}에 ${name}에서 볼까? 그때 ${about(on)}, ${WILL_BE[on.level]} 거래. (서울시 예측)`}

@@ -193,7 +193,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .rows .why { display: flex; flex-wrap: wrap; column-gap: 16px; padding-left: 26px; }
 .rows .row { flex-wrap: wrap; }
 .rows .row .why { padding-left: 0; width: 100%; }
-.rows .why a { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.rows .why a { display: inline-flex; flex-wrap: wrap; justify-content: flex-start; gap: 0; align-items: center; min-height: 40px; padding: 0; border: 0; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .rows .why .go { font-weight: 700; }
 
 .fact { margin-top: 10px; font-size: 17px; }
@@ -220,14 +220,11 @@ ul { list-style: none; margin: 0; padding: 0; }
 .finding p { font-size: 18px; font-weight: 700; line-height: 1.4; }
 .finding b { font-size: 22px; font-weight: 900; }
 .finding small { font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
-.finding > span { display: flex; gap: 4px; margin-top: 6px; }
-.finding i { flex: 0 1 16px; aspect-ratio: 1; border-radius: 50%; background: var(--l0); border: 1px solid var(--l3); }
-.finding i.busy { background: var(--l3); }
 .answer { font-size: 15px; line-height: 1.5; }
 .answer span { font-size: 13px; color: var(--soft); }
 .answer mark { font-weight: 900; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .floor {
-  position: relative; height: clamp(200px, 56vw, 340px); margin-top: 8px; overflow: hidden; display: grid; place-items: center;
+  position: relative; height: clamp(190px, 50vw, 340px); margin-top: 8px; overflow: hidden; display: grid; place-items: center;
   border-block: 2px solid var(--ink); background: #fff; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
 .claim { font-size: clamp(56px, 19vw, 120px); font-weight: 900; letter-spacing: -.04em; line-height: 1; white-space: nowrap; }
@@ -299,3 +296,29 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
   .people i::after { width: 22px; height: 22px; margin-left: -11px; }
   .people i { width: 36px; height: 54px; margin: -27px 0 0 -18px; }
 }
+
+/* 누구와 나가는지 고르는 탭 */
+.tabs { display: flex; margin: 2px 0 10px; border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.tabs a { flex: 1; min-height: 42px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; text-decoration: none; }
+.tabs a + a { border-left: 2px solid var(--ink); }
+.tabs a[aria-current] { background: var(--ink); color: #fff; }
+.mast p b { font-weight: 700; }
+.finding a { font-size: 13px; font-weight: 500; }
+.air { font-size: 14px; margin-top: 2px; }
+.air small { font-size: 13px; color: var(--soft); }
+.plan { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 2px solid var(--ink); font-size: 17px; }
+.kept { padding-top: 14px; }
+.kept h2 { font-size: 18px; }
+.asked ul { margin-top: 10px; }
+.asked li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); }
+.asked li a { padding: 11px 0; font-size: 15px; font-weight: 700; text-underline-offset: 4px; }
+.asked li a + a { flex: none; font-size: 13px; font-weight: 500; color: var(--soft); }
+.wk { white-space: nowrap; }
+.rows .why a > .wk { flex: none; margin-left: 4px; }
+.kept .row > span:first-child { flex: 1; min-width: 0; }
+.kept .rows .row { flex-wrap: nowrap; }
+.kept .row a { display: inline; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 4px; }
+.kept .drop { min-height: 30px; }
+.demo h2 { font-size: 21px; margin-top: 28px; }
+.demo ol { margin: 10px 0 0; padding-left: 22px; }
+.demo li + li { margin-top: 6px; }

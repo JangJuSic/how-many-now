@@ -1,13 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Suspense } from 'react';
-import { QuietHome } from '../components/QuietHome.tsx';
+import { HomeView } from '../components/HomeView.tsx';
 import { SITE_NAME } from '../lib/site.ts';
 
 export const dynamic = 'force-dynamic';
 
 const title = 'AI가 조용하다던 그곳, 지금 몇 명?';
-const description = 'AI가 추천한 서울 데이트 장소, 정말 조용할까요? AI가 쓴 문장 위로 지금 그곳의 사람 수를 보여드리고, 여유로운 시각을 찾아 약속으로 보내드려요.';
+const description = '데이트나 가족 외출 장소를 AI에게 물었나요? AI가 조용하다던 서울의 그곳에 지금 몇 명 있는지 보고, 여유로운 시각을 골라 보내세요.';
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${SITE_NAME}` },
   description,
@@ -16,18 +14,5 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return (
-    <>
-      <header className="wrap mast">
-        <Link href="/" className="brand">{SITE_NAME}</Link>
-        <h1>AI가 조용하다던 그곳,<br />지금 몇 명?</h1>
-        <p>약속 잡기 전에, AI 말이 진짜인지 확인하세요.</p>
-      </header>
-      <main>
-        <Suspense fallback={<div className="wrap waiting"><p>AI 문장과 지금 사람 수를 불러오고 있어요</p><p className="late">평소보다 오래 걸리고 있어요. 서울시 자료가 늦게 오는 것 같아요.</p></div>}>
-          <QuietHome />
-        </Suspense>
-      </main>
-    </>
-  );
+  return <HomeView who="date" />;
 }

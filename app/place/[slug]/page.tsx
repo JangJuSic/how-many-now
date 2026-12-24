@@ -5,11 +5,11 @@ import { Suspense } from 'react';
 import { Foot } from '../../../components/Foot.tsx';
 import { Hours } from '../../../components/Hours.tsx';
 import { SaveButton } from '../../../components/SaveButton.tsx';
-import { Said } from '../../../components/Stage.tsx';
+import { Said } from '../../../components/Said.tsx';
 import { questionUrl, weekName } from '../../../lib/answers.ts';
 import { getSaid } from '../../../lib/said.ts';
 import { SearchBar } from '../../../components/SearchBar.tsx';
-import { about, clock, hour, levelRank, type Live, type LiveResult } from '../../../lib/crowd.ts';
+import { about, clock, hour, LEVEL_TEXT, levelRank, type Live, type LiveResult } from '../../../lib/crowd.ts';
 import type { Place } from '../../../lib/places.ts';
 import { genrankUrl, getPicks } from '../../../lib/genrank.ts';
 import { QUESTIONS, weekLabel } from '../../../lib/questions.ts';
@@ -18,7 +18,7 @@ import { getLive } from '../../../lib/seoul.ts';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ from?: string | string[] }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ from?: string | string[]; at?: string | string[] }> };
 
 const find = async (params: Props['params']) => {
   try {
@@ -28,11 +28,15 @@ const find = async (params: Props['params']) => {
   }
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+/** 약속 시각. 지난 이틀과 앞으로 이틀 안의 값만 받는다. */
+const planAt = (at: unknown) => (typeof at === 'string' && /^\d{13}$/.test(at) && Math.abs(Number(at) - Date.now()) < 2 * 24 * 3600e3 ? Number(at) : undefined);
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const place = await find(params);
   if (!place) return {};
   const name = shortName(place);
-  const title = `${name} 지금 사람 많아요? 현재 인원과 미세먼지`;
+  const at = planAt((await searchParams).at);
+  const title = at ? `${hour(at)}에 ${name}에서 만나요` : `${name} 지금 사람 많아요? 현재 인원과 미세먼지`;
   const description = `${name}에 지금 대략 몇 명 있는지, 언제 덜 붐비는지, 초미세먼지는 어떤지 서울시 실시간 자료로 알려드려요.`;
   return { title, description, alternates: { canonical: hrefOf(place) }, openGraph: { title, description, url: hrefOf(place) } };
 }
@@ -117,7 +121,18 @@ async function Recommended({ place, inside }: { place: Place; inside?: string })
   );
 }
 
-async function LiveView({ place, name }: { place: Place; name: string }) {
+/** 약속을 받은 사람이 여는 첫 줄. 보낸 때의 값이 아니라 지금의 새 예측을 보여준다. */
+function Plan({ live, at }: { live: Live; at: number }) {
+  const value = at <= Date.now() ? live : live.forecast.find((f) => f.at === at);
+  return (
+    <p className="plan">
+      <b>{hour(at)}에 만나기로 한 곳이에요.</b>{' '}
+      {!value ? '그 시각의 예측은 아직 없어요.' : at <= Date.now() ? `지금 ${about(value)}, ${LEVEL_TEXT[value.level]}.` : `새 예측은 ${about(value)}, ${value.level}${value.level === '여유' ? '예요' : '이에요'}.`}
+    </p>
+  );
+}
+
+async function LiveView({ place, name, at }: { place: Place; name: string; at?: number }) {
   const result = await getLive(place);
   if (!result.ok) {
     return (
@@ -140,7 +155,7 @@ async function LiveView({ place, name }: { place: Place; name: string }) {
   return (
     <>
       <section className="hero">
-        <div className="wrap"><Hours live={live} name={name} /></div>
+        <div className="wrap">{at && <Plan live={live} at={at} />}<Hours live={live} name={name} path={hrefOf(place)} /></div>
       </section>
       <div className="wrap">
         <dl className="facts">
@@ -215,7 +230,7 @@ async function LiveView({ place, name }: { place: Place; name: string }) {
 export default async function PlacePage({ params, searchParams }: Props) {
   const place = await find(params);
   if (!place) notFound();
-  const { from } = await searchParams;
+  const { from, at } = await searchParams;
   const inside = place.inside.find((n) => n === from);
   const name = shortName(place);
   return (
@@ -235,7 +250,7 @@ export default async function PlacePage({ params, searchParams }: Props) {
             </section>
           }
         >
-          <LiveView place={place} name={inside ?? name} />
+          <LiveView place={place} name={inside ?? name} at={planAt(at)} />
         </Suspense>
         <Suspense fallback={null}><SaidHere place={place} /></Suspense>
         <Suspense fallback={null}><Recommended place={place} inside={inside} /></Suspense>

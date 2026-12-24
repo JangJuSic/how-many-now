@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { about, clock, type Crowd } from '../lib/crowd.ts';
+import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { placesIn, quietQuotes } from '../lib/quotes.ts';
-import { calmHours } from './Quiet.tsx';
-import { Said } from './Stage.tsx';
+import { calmHours } from '../lib/calm.ts';
+import { Said } from './Said.tsx';
+import { nextCalm, stepsOf } from '../lib/stage.ts';
+import { Share } from './Share.tsx';
 import { mapUrl } from './Why.tsx';
 
 const SAMPLE = '- 서울숲: 산책하기 좋아요.\n- 서촌: 고즈넉한 한옥 골목이 매력이에요.\n- 여의도 더현대 서울: 실내라 날씨 걱정이 없어요.';
@@ -14,6 +16,16 @@ export function Check({ crowds, slugs }: { crowds: Record<string, Crowd>; slugs:
   const [text, setText] = useState('');
   const quotes = quietQuotes(text);
   const found = placesIn(text);
+  // 붙여 넣은 곳 가운데 가장 먼저 여유로워지는 곳
+  const best = found
+    .flatMap(({ text: name, place }) => {
+      const slug = slugs[place.name];
+      const crowd = crowds[slug];
+      const step = crowd ? nextCalm(crowd, -1) : -1;
+      return step < 0 ? [] : [{ name, slug, step, at: stepsOf(crowd)[step], value: crowdAt(crowd, stepsOf(crowd)[step])! }];
+    })
+    .sort((a, b) => a.step - b.step)
+    .at(0);
   return (
     <div className="wrap check">
       <label htmlFor="answer">AI가 한 답</label>
@@ -24,6 +36,19 @@ export function Check({ crowds, slugs }: { crowds: Record<string, Crowd>; slugs:
         {found.length > 0 && (
           <>
             <h2>서울 {found.length}곳을 찾았어요</h2>
+            {best && (
+              <>
+                <p className="fact">이 중에서는 <b>{best.name}</b>{/[가-힣]$/.test(best.name) && (best.name.charCodeAt(best.name.length - 1) - 0xac00) % 28 ? '이' : '가'} {best.at === null ? '지금' : hour(best.at)} 여유로워요. {about(best.value)}{best.at !== null && '으로 예측해요'}.</p>
+                <div className="actions">
+                  <Share
+                    path={`/place/${encodeURIComponent(best.slug)}${best.at === null ? '' : `?at=${best.at}`}`}
+                    text={`${best.at === null ? '지금' : `${hour(best.at)}에`} ${best.name} 어때? ${about(best.value)}, 여유롭대. (${best.at === null ? '서울시 추정값' : '서울시 예측'})`}
+                  >
+                    여기로 가자고 보내기
+                  </Share>
+                </div>
+              </>
+            )}
             <ul className="rows said">
               {found.map(({ text: name, place }) => {
                 const crowd = crowds[slugs[place.name]];

@@ -53,13 +53,15 @@ export function saidIn(week: Week): Said[] {
   );
 }
 
-export type Collection = { weeks: string[]; answers: number; said: Said[] };
+export type Collection = { weeks: string[]; answers: number; said: Said[]; /** 가장 새 주에 처음 나온 문장 수 */ fresh: number };
 
 /** 여러 주의 답을 모은다. 같은 AI가 같은 말을 되풀이하면 가장 새것 하나만 남긴다. */
 export function collect(weeks: Week[]): Collection {
   const sorted = [...weeks].sort((a, b) => b.week.localeCompare(a.week));
   const seen = new Set<string>();
-  const said = sorted.flatMap(saidIn).filter((s) => {
+  const all = sorted.flatMap(saidIn);
+  const before = new Set(all.filter((s) => s.week !== sorted[0]?.week).map((s) => s.text));
+  const said = all.filter((s) => {
     const key = `${s.ai} ${s.text}`;
     return !seen.has(key) && seen.add(key);
   });
@@ -67,6 +69,7 @@ export function collect(weeks: Week[]): Collection {
     weeks: [...new Set(sorted.map((w) => w.week))],
     answers: sorted.reduce((n, w) => n + w.answers.length, 0),
     said,
+    fresh: said.filter((s) => s.week === sorted[0]?.week && !before.has(s.text)).length,
   };
 }
 

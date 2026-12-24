@@ -8,7 +8,9 @@ import { busyByHour, mentioned, missedByAi } from '../lib/findings.ts';
 import type { Level } from '../lib/crowd.ts';
 import { PLACES } from '../lib/places.ts';
 import { quietQuotes } from '../lib/quotes.ts';
-import { collect, readWeek } from '../lib/answers.ts';
+import { ASKED, collect, readWeek } from '../lib/answers.ts';
+import { alarmFile } from '../lib/alarm.ts';
+import { askedBy } from '../lib/who.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
@@ -183,4 +185,27 @@ test('붐빌 때는 같은 시각에 더 한적한 가까운 곳 하나를 고�
   assert.equal(calmerNear(near.slice(0, 1), crowds, at, '붐빔'), undefined);
   assert.equal(calmerNear(near, crowds, null, '붐빔'), undefined);
   assert.equal(claimIn('길은 “조용하고, 차분한” 곳', '조용'), '조용하고');
+});
+
+test('데이트와 가족 외출은 서로 다른 질문을 보고, 모든 질문이 어느 한쪽에는 들어간다', () => {
+  for (const q of ASKED) assert.ok(askedBy('date', q.slug) || askedBy('family', q.slug), q.slug);
+  assert.ok(askedBy('date', 'travel-attractions-best-general-4') && !askedBy('family', 'travel-attractions-best-general-4'));
+  assert.ok(askedBy('family', 'attractions-families-ko') && !askedBy('date', 'attractions-families-ko'));
+});
+
+test('약속 알림은 1시간 전에 울리고, 열면 그 시각의 화면으로 간다', () => {
+  const at = Date.parse('2026-12-24T20:00:00+09:00');
+  const file = alarmFile({ name: '광화문, 덕수궁', url: `https://example.com/place/a?at=${at}`, at, now });
+  assert.match(file, /DTSTART:20261224T110000Z\r\n/);
+  assert.match(file, /TRIGGER:-PT60M/);
+  assert.match(file, /SUMMARY:광화문\\, 덕수궁 가기/);
+  assert.match(file, new RegExp(`URL:https://example.com/place/a\\?at=${at}`));
+});
+
+test('지난주에도 나온 문장은 새 문장으로 세지 않는다', () => {
+  const said = (week: string, text: string) => ({ slug: 'places-best-general', week, answers: [{ ai: 'A', text, entities: [] }] });
+  const same = '- **서울숲**: 조용히 산책하기 좋은 곳이에요.';
+  const found = collect([said('2026-12-13', same), said('2026-12-20', `${same}\n- **노들섬**: 여유롭게 야경 보며 걷기 좋아요.`)]);
+  assert.equal(found.said.length, 2);
+  assert.equal(found.fresh, 1);
 });

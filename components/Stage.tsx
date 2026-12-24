@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { about, clock, crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { calmAt, calmerNear, claimIn, figures, type Near, nextCalm, SLOTS_AT, standing, stepsOf, unitFor } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
+import { Said } from './Said.tsx';
 import { Share } from './Share.tsx';
 import { mapUrl } from './Why.tsx';
 
@@ -30,10 +31,7 @@ export type Scene = {
 const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔: 'l3' } as const;
 const PLAIN = { 여유: '여유로워요', 보통: '보통이에요', '약간 붐빔': '조금 붐벼요', 붐빔: '많이 붐벼요' } as const;
 
-export function Said({ scene }: { scene: Pick<Scene, 'text' | 'word'> }) {
-  const i = scene.text.indexOf(scene.word);
-  return <>{scene.text.slice(0, i)}<mark>{scene.word}</mark>{scene.text.slice(i + scene.word.length)}</>;
-}
+type Air = { dust?: { label: string; value: number; at: string }; temp?: number };
 
 const when = (at: number | null) => (at === null ? '지금' : hour(at));
 
@@ -46,8 +44,17 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
   const [touched, setTouched] = useState(false);
   const [shown, setShown] = useState(false);
   const meetings = useMeetings();
+  const [air, setAir] = useState<Air>();
   const drag = useRef<{ x: number; step: number } | undefined>(undefined);
   const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let gone = false;
+    fetch(`/air/${encodeURIComponent(scene.slug)}`).then((r) => r.json()).then((a: Air) => { if (!gone) setAir(a); }).catch(() => {
+      // 못 받으면 먼지 줄만 비운다. 사람 수는 그대로 보인다.
+    });
+    return () => { gone = true; };
+  }, [scene.slug]);
 
   // 문장을 먼저 읽을 틈을 주고 사람을 들여보낸다.
   useEffect(() => {
@@ -80,6 +87,8 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
   const instead = calm ? undefined : calmerNear(scene.near, crowds, at, value.level);
   const top = Math.max(...steps.map((s) => crowdAt(crowd, s)!.max), 1);
   const place = scene.name === scene.area ? scene.name : `${scene.name}(${scene.area} 일대)`;
+
+  const query = at === null ? '' : `?at=${at}`;
 
   const go = (next: number) => {
     const n = Math.max(0, Math.min(steps.length - 1, next));
@@ -122,6 +131,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
         </p>
         <p className="verdict">{place} <span>{about(value)}</span></p>
         <p className="basis"><b>{PLAIN[value.level]}.</b> {calm ? 'AI 말처럼 한적한 때예요.' : levelRank(value.level) >= 2 ? 'AI가 말한 느낌과 다를 수 있어요.' : 'AI 말만큼 한적하지는 않을 수 있어요.'}</p>
+        {air?.dust && <p className="air">지금 초미세먼지 {air.dust.label} {air.dust.value}{air.temp !== undefined && `, ${air.temp}도`} <small>{air.dust.at} 기준</small></p>}
       </div>
 
       {steps.length > 1 && (
@@ -141,7 +151,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
       <div className="actions">
         {calm ? (
           <Share
-            path={`/place/${encodeURIComponent(scene.slug)}`}
+            path={`/place/${encodeURIComponent(scene.slug)}${query}`}
             text={at === null
               ? `${scene.name}, 지금 ${about(value)}. 여유롭대. (${clock(crowd.at)}에 잰 서울시 추정값)`
               : `${hour(at)}에 ${scene.name}에서 볼까? 그때 ${about(value)}, 여유로울 거래. (서울시 예측)`}
@@ -160,10 +170,10 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
           <p>
             {at === null ? '지금' : `${hour(at)}엔`} 여기가 덜 붐벼요
             <strong><Link href={`/place/${encodeURIComponent(instead.slug)}`} prefetch={false}>{instead.name}</Link> <span>{about(instead.value)}</span></strong>
-            <small>{PLAIN[instead.value.level]}. 직선으로 {instead.km < 1 ? `${Math.round(instead.km * 10) * 100}m` : `${Number(instead.km.toFixed(1))}km`}</small>
+            <small>{PLAIN[instead.value.level]}. {instead.value.max >= value.max && '사람 수가 비슷해도 서울시 단계가 낮은 곳이에요. '}직선으로 {instead.km < 1 ? `${Math.round(instead.km * 10) * 100}m` : `${Number(instead.km.toFixed(1))}km`}</small>
           </p>
           <Share
-            path={`/place/${encodeURIComponent(instead.slug)}`}
+            path={`/place/${encodeURIComponent(instead.slug)}${query}`}
             text={`${at === null ? '지금' : `${hour(at)}에`} ${scene.name} 말고 ${instead.name} 어때? 거기가 덜 붐빈대, ${about(instead.value)}. (${at === null ? '서울시 추정값' : '서울시 예측'})`}
           >
             여기로 보내기
@@ -172,19 +182,19 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
       )}
       <div className="side">
         {at !== null && (
-          <button
-            type="button" aria-pressed={meetings.has(scene.slug, at)}
-            onClick={() => meetings.toggle({ slug: scene.slug, name: scene.name, at, seen: value.min || value.max })}
+          <a
+            href={`/alarm/${encodeURIComponent(scene.slug)}?at=${at}`} download="plan.ics"
+            onClick={() => { if (!meetings.has(scene.slug, at)) meetings.toggle({ slug: scene.slug, name: scene.name, at, seen: value.min || value.max }); }}
           >
-            {meetings.has(scene.slug, at) ? '담았어요' : '약속 담기'}
-          </button>
+            {meetings.has(scene.slug, at) ? '담았어요' : '1시간 전 알림 받기'}
+          </a>
         )}
         <button type="button" onClick={onNext}>다른 문장 보기</button>
         <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨, 먼지, 나이대</Link>
       </div>
       <p className="source">
         “{scene.asked}”에 한 답이에요. <a href={scene.questionUrl}>GenRank.com 질문</a>
-        {scene.entityUrl && <>, <a href={scene.entityUrl}>GenRank.com의 {scene.name}</a></>} ({scene.week} 측정)
+        {scene.entityUrl && <>, <a href={scene.entityUrl}>GenRank.com의 {scene.name}</a></>} <span className="wk">({scene.week} 측정)</span>
       </p>
     </article>
   );

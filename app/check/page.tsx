@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Check } from '../../components/Check.tsx';
+import { Tabs } from '../../components/Tabs.tsx';
 import { Foot } from '../../components/Foot.tsx';
 import { slugOf } from '../../lib/search.ts';
 import { PLACES } from '../../lib/places.ts';
@@ -20,6 +21,7 @@ export default async function CheckPage() {
       <header className="wrap mast">
         <Link href="/" className="brand">지금 몇 명</Link>
         <h1>{title}</h1>
+        <Tabs on="mine" />
         <p>AI에게 받은 추천을 그대로 붙여 넣으세요. 글은 이 화면 안에서만 읽고 어디에도 보내지 않아요.</p>
       </header>
       <main><Check crowds={crowds} slugs={slugs} /></main>
