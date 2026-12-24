@@ -373,7 +373,7 @@ select {
 .way { fill: none; stroke: var(--btn); stroke-width: 4; stroke-linecap: round; }
 .way.under { stroke: #fff; stroke-width: 9; }
 .flow .cell { fill: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.dot-stop { pointer-events: none; }
+.dot-stop, .way { pointer-events: none; }
 .dot-stop rect { fill: var(--btn); stroke: #fff; stroke-width: 2.5; }
 .dot-stop .grab { fill: transparent; stroke: none; }
 .dot-stop text { fill: #fff; font-size: 16px; font-weight: 800; text-anchor: middle; pointer-events: none; }
