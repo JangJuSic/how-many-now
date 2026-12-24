@@ -112,7 +112,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
             />
           ))}
         </div>
-        {!touched && steps.length > 1 && <span className="hint" aria-hidden="true">← 밀면 시간이 바뀌어요 →</span>}
+        {!touched && steps.length > 1 && <span className="hint" aria-hidden="true">{step > 0 && !shown ? '시간을 미리 돌려 보는 중' : '← 밀면 시간이 바뀌어요 →'}</span>}
       </div>
 
       <div className="result" aria-live="polite">
@@ -121,7 +121,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
           <small>그림 하나가 {unit.toLocaleString('ko-KR')}명</small>
         </p>
         <p className="verdict">{place} <span>{about(value)}</span></p>
-        <p className="basis"><b>{PLAIN[value.level]}.</b> {calm ? 'AI 말대로예요.' : levelRank(value.level) >= 2 ? 'AI 말과 달라요.' : 'AI 말만큼 한적하지는 않아요.'}</p>
+        <p className="basis"><b>{PLAIN[value.level]}.</b> {calm ? 'AI 말처럼 한적한 때예요.' : levelRank(value.level) >= 2 ? 'AI가 말한 느낌과 다를 수 있어요.' : 'AI 말만큼 한적하지는 않을 수 있어요.'}</p>
       </div>
 
       {steps.length > 1 && (
@@ -158,13 +158,13 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
       {instead && (
         <div className="instead">
           <p>
-            {when(at)} {levelRank(instead.value.level) === 0 ? '여유로운' : '덜 붐비는'} 가까운 곳
+            {at === null ? '지금' : `${hour(at)}엔`} 여기가 덜 붐벼요
             <strong><Link href={`/place/${encodeURIComponent(instead.slug)}`} prefetch={false}>{instead.name}</Link> <span>{about(instead.value)}</span></strong>
-            <small>{instead.km < 1 ? `${Math.round(instead.km * 10) * 100}m` : `${Number(instead.km.toFixed(1))}km`} 떨어져 있어요 (직선거리)</small>
+            <small>{PLAIN[instead.value.level]}. 직선으로 {instead.km < 1 ? `${Math.round(instead.km * 10) * 100}m` : `${Number(instead.km.toFixed(1))}km`}</small>
           </p>
           <Share
             path={`/place/${encodeURIComponent(instead.slug)}`}
-            text={`${at === null ? '지금' : `${hour(at)}에`} ${scene.name} 말고 ${instead.name} 어때? ${about(instead.value)}이라 덜 붐빈대. (${at === null ? '서울시 추정값' : '서울시 예측'})`}
+            text={`${at === null ? '지금' : `${hour(at)}에`} ${scene.name} 말고 ${instead.name} 어때? 거기가 덜 붐빈대, ${about(instead.value)}. (${at === null ? '서울시 추정값' : '서울시 예측'})`}
           >
             여기로 보내기
           </Share>
