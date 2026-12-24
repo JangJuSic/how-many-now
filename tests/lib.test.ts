@@ -12,6 +12,7 @@ import { quietQuotes } from '../lib/quotes.ts';
 import { collect, readWeek } from '../lib/answers.ts';
 import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
 import { alarmFile } from '../lib/alarm.ts';
+import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
@@ -169,6 +170,28 @@ test('무대의 사람 수는 자료를 따르고, 여유로운 때로 옮긴다
   assert.ok(calmAt(r.live, null, NAME));
   const calm = nextCalm(r.live, 6, NAME);
   assert.ok(calm >= 0 && calmAt(r.live, stepsOf(r.live)[calm], NAME));
+});
+
+test('여유로운 때에는 아무도 글자를 가리지 않고, 사람 수는 자리를 옮겨도 그대로다', () => {
+  const r = parseLive(real(), NAME, now);
+  assert.ok(r.ok);
+  const over = overText(signFor(phraseIn('도심 한가운데서 조용히 산책하기 좋습니다.', '조용')));
+  const unit = unitOf(r.live, over);
+  let standing = NOBODY;
+  for (const c of [r.live, ...r.live.forecast]) {
+    const count = Math.round(c.min / unit);
+    standing = stepAside(standing, seatsFor(c.level, count, over));
+    const seats = standing.filter((s) => s >= 0);
+    assert.equal(seats.length, count);
+    assert.equal(new Set(seats).size, count);
+    if (c.level === '여유') assert.ok(!seats.some((s) => over[s]));
+  }
+  assert.ok([...seatsFor('붐빔', 60, over)].every((s) => over[s]));
+});
+
+test('그림에 세우는 말은 AI 문장에서 그대로 가져온다', () => {
+  assert.deepEqual(phraseIn('도심 한가운데서 조용히 산책하기 좋습니다. 밤도 좋아요.', '조용'), { words: ['조용히', '산책하기', '좋습니다.'], cut: false });
+  assert.deepEqual(phraseIn('전시 설명이 잘 되어 있고 붐비지 않는 편이에요.', '붐비지 않').words[0], '붐비지');
 });
 
 test('제목과 출처 번호를 떼고 문장만 남긴다', () => {

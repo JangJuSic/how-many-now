@@ -5,10 +5,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Air } from '../lib/air.ts';
 import { doorsAt, sayHours } from '../lib/doors.ts';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
-import { calmAt, calmerNear, claimIn, figures, type Near, nextCalm, SLOTS_AT, standing, stepsOf, unitFor } from '../lib/stage.ts';
+import { overText, phraseIn, signFor, unitOf } from '../lib/cover.ts';
+import { calmAt, calmerNear, claimIn, type Near, nextCalm, stepsOf } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
 import { Picture } from './Picture.tsx';
 import { Said } from './Said.tsx';
+import { Scene as Says } from './Scene.tsx';
 import { Share } from './Share.tsx';
 import { mapUrl } from './Why.tsx';
 
@@ -35,7 +37,7 @@ const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔:
 
 const when = (at: number | null) => (at === null ? '지금' : hour(at));
 
-/** AI의 문장 위로 그 시각의 사람이 걸어 들어온다. 옆으로 밀면 시각이 바뀐다. */
+/** AI의 말을 그 시각의 사람들이 덮는다. 옆으로 밀면 시각이 바뀌고, 여유로운 때에 말이 읽힌다. */
 export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<string, Crowd>; onNext: () => void }) {
   const { crowd } = scene;
   const steps = useMemo(() => stepsOf(crowd), [crowd]);
@@ -62,11 +64,12 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
     return () => clearTimeout(timer);
   }, []);
 
-  // 손대지 않으면 가장 붐빌 때까지 시간이 한 번 흐르고 지금으로 돌아온다. AI의 말이 언제 묻히는지 먼저 보여준다.
+  // 지금 이미 여유로우면 가장 붐빌 때까지 한 번 흘러갔다 돌아와서, 말이 언제 묻히는지 먼저 보여준다.
   const worst = useMemo(() => {
+    if (!calmAt(crowd, null, scene.name)) return 0;
     const max = steps.map((s) => crowdAt(crowd, s)!.max);
     return max.indexOf(Math.max(...max));
-  }, [crowd, steps]);
+  }, [crowd, steps, scene.name]);
   useEffect(() => {
     if (touched || shown || !entered || worst === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setTimeout(() => {
@@ -77,11 +80,19 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
     return () => clearTimeout(timer);
   }, [touched, shown, entered, step, worst]);
 
+  // 단추를 누르면 그 시각까지 한 시간씩 지나간다.
+  const [goal, setGoal] = useState<number>();
+  useEffect(() => {
+    if (goal === undefined) return;
+    if (goal === step) return setGoal(undefined);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(() => setStep(still ? goal : step + Math.sign(goal - step)), still ? 0 : 230);
+    return () => clearTimeout(timer);
+  }, [goal, step]);
+
   const at = steps[step];
   const value = crowdAt(crowd, at)!;
-  const unit = unitFor(crowd);
-  const count = figures(value, unit);
-  const here = useMemo(() => standing(value.level, entered ? count : 0), [value.level, count, entered]);
+  const unit = useMemo(() => unitOf(crowd, overText(signFor(phraseIn(scene.text, scene.word)))), [crowd, scene.text, scene.word]);
   const calm = calmAt(crowd, at, scene.name);
   const doors = doorsAt(scene.name, at ?? crowd.at);
   const calmStep = nextCalm(crowd, step, scene.name);
@@ -95,6 +106,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
     if (n === step) return;
     if (calmAt(crowd, steps[n], scene.name) && !calm) navigator.vibrate?.(12);
     setTouched(true);
+    setGoal(undefined);
     setStep(n);
   };
   const move = (e: React.PointerEvent) => {
@@ -105,32 +117,22 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
   return (
     <article className="stage">
       <header>
-        <h2>{scene.name}{scene.name !== scene.area && <small> {scene.area} 일대의 사람 수</small>}</h2>
-        <p className="answer">
-          “<Said scene={scene} />” <span>AI 문장 출처: <a href={scene.questionUrl}>GenRank.com 원문</a> <span className="wk">({scene.week})</span></span>
-        </p>
+        <h2>{scene.name}</h2>
+        <p>AI의 말 출처: <a href={scene.questionUrl}>GenRank.com 원문</a> <span className="wk">({scene.week})</span></p>
       </header>
       <div
-        ref={box} className={`floor${calm ? ' calm' : ''}`}
-        onPointerDown={(e) => { setTouched(true); drag.current = { x: e.clientX, step }; e.currentTarget.setPointerCapture(e.pointerId); }}
+        ref={box} className="floor"
+        onPointerDown={(e) => { setTouched(true); setGoal(undefined); drag.current = { x: e.clientX, step }; e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerMove={move} onPointerUp={() => { drag.current = undefined; }} onPointerCancel={() => { drag.current = undefined; }}
       >
-        <p className="claim" aria-hidden="true">{claimIn(scene.text, scene.word)}</p>
-        <div className="people" aria-hidden="true">
-          {SLOTS_AT.map((s, i) => (
-            <i
-              key={i} className={here.has(i) ? 'in' : undefined}
-              style={{ left: `${s.x}%`, top: `${s.y}%`, transitionDelay: `${(i * 37) % 320}ms`, ['--from' as string]: s.x < 50 ? '-90px' : '90px' }}
-            />
-          ))}
-        </div>
-        {!touched && steps.length > 1 && <span className="hint" aria-hidden="true">{step > 0 && !shown ? '시간을 미리 돌려 보는 중' : '← 밀면 시간이 바뀌어요 →'}</span>}
+        <Says text={scene.text} word={scene.word} crowd={crowd} at={at} entered={entered} />
+        {!touched && entered && steps.length > 1 && <span className="hint" aria-hidden="true">{step > 0 && !shown ? '시간을 미리 돌려 보는 중' : '← 옆으로 밀어 보세요 →'}</span>}
       </div>
 
       <dl className="reading" aria-live="polite">
         <div><dt>{at === null ? '지금' : '예측'}</dt><dd>{at === null ? clock(crowd.at) : hour(at)}</dd></div>
         {doors.state === 'closed' && <div className="shut"><dt>{doors.dayOff ? '이날 쉬어요' : sayHours(doors)}</dt><dd>문 닫음</dd></div>}
-        <div><dt>사람 수</dt><dd>{about(value)}</dd></div>
+        <div><dt>{scene.name === scene.area ? '사람 수' : `${scene.area} 일대`}</dt><dd>{about(value)}</dd></div>
         <div className={LEVEL_CLASS[value.level]}><dt>붐비는 정도</dt><dd>{value.level}</dd></div>
       </dl>
 
@@ -159,7 +161,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
             {at === null ? '지금 여유롭다고 보내기' : `${hour(at)}로 보내기`}
           </Share>
         ) : calmStep >= 0 ? (
-          <button type="button" onClick={() => go(calmStep)}>{calmStep === 0 ? '여유로운 지금으로 돌아가기' : `여유로운 ${hour(steps[calmStep]!)}로 옮기기`}</button>
+          <button type="button" onClick={() => { setTouched(true); setGoal(calmStep); }}>{calmStep === 0 ? '사람들이 비켜난 지금으로' : `사람들이 비켜나는 ${hour(steps[calmStep]!)}로`}</button>
         ) : (
           <button type="button" onClick={onNext}>오늘은 여유로운 때가 없어요. 다른 곳 보기</button>
         )}
@@ -172,6 +174,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
           </a>
         )}
       </div>
+      <p className="answer">AI가 쓴 문장: “<Said scene={scene} />”</p>
       <details className="extra">
         <summary>더 보기</summary>
         <ul>
@@ -197,7 +200,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
           </li>
         </ul>
         <p>
-          그림의 사람 하나는 {unit.toLocaleString('ko-KR')}명이에요. {scene.name !== scene.area && `${scene.name}만 따로 잰 값이 없어 ${scene.area} 일대의 사람 수예요. `}
+          그림의 사람 하나는 {unit.toLocaleString('ko-KR')}명이에요. 붐비는 단계가 높을수록 글자를 더 많이 가려요. {scene.name !== scene.area && `${scene.name}만 따로 잰 값이 없어 ${scene.area} 일대의 사람 수예요. `}
           붐비는 정도는 서울시가 정한 단계예요. 이 문장은 “{scene.asked}”라는 질문에 {scene.ai}가 한 답에서 가져왔어요.
         </p>
       </details>
