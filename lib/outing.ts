@@ -48,11 +48,11 @@ export async function getOuting(who: Who) {
       return [{
         id: `${w.slug} ${a.ai}`, ai: a.ai, asked: askedText(w.slug), week: weekName(w.week), url: questionUrl(w.slug),
         stops, rest: [...named.values()].filter((s) => !stops.includes(s)),
-        first: askedFirst(who, w.slug), gain: compare(bestOrder(stops, crowds, times).counts, before) < 0,
+        first: askedFirst(who, w.slug), gain: bestOrder(stops, crowds, times).counts.map((n, i) => n - before[i]),
       }];
     })
-    // 고른 외출에 꼭 맞는 질문의 답이 먼저고, 그 안에서는 순서를 바꾸면 달라지는 답이 먼저다.
-    .sort((x, y) => x.first - y.first || Number(y.gain) - Number(x.gain));
+    // 순서를 바꾸면 붐비는 곳이 많이 줄어드는 답이 먼저고, 똑같이 줄면 고른 외출에 꼭 맞는 질문의 답이 먼저다.
+    .sort((x, y) => compare(x.gain, y.gain) || x.first - y.first);
   const answers: Answer[] = all.map(({ first: _f, gain: _g, ...answer }) => answer);
   return { answers, crowds, hours, times, said: found && { answers: found.answers, all: found.said.length, timed: withTime(found.said) } };
 }
