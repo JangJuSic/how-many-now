@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Foot } from '../../components/Foot.tsx';
 
 const title = '써 보는 영상';
-const description = 'AI가 조용하다던 곳이 몇 시에 붐비는지 보고, 세 곳을 덜 붐비는 순서로 바꿔 보내는 짧은 영상이에요.';
+const description = 'AI의 말을 덮은 사람들이 비켜나는 시각을 찾고, 세 곳을 덜 붐비는 순서로 바꿔 보내는 짧은 영상이에요.';
 
 export const metadata: Metadata = {
   title,
@@ -29,8 +29,9 @@ export default function DemoPage() {
         <Link className="button" href="/">앱 열기</Link>
         <h2>영상에 나오는 순서</h2>
         <ol>
-          <li>AI가 “여유롭게 시간을 보내기 좋습니다”라고 쓴 더현대 서울이에요. 시간을 돌리면 오후 1시에 그 말이 사람에 묻혀요. 문장은 GenRank.com이 모은 AI의 답에서 가져왔어요.</li>
-          <li>버튼을 누르면 여유로운 시각으로 옮겨요.</li>
+          <li>AI가 “여유롭게 시간을 보내기 좋습니다”라고 쓴 더현대 서울이에요. 그곳에 있는 사람들이 그 말을 덮어요. 문장은 GenRank.com이 모은 AI의 답에서 가져왔어요.</li>
+          <li>그림을 옆으로 밀면 시간이 바뀌고, 사람 수에 따라 사람들이 다시 서요.</li>
+          <li>버튼을 누르면 사람들이 비켜나는 시각까지 가요. 말이 읽히는 때가 여유로운 때예요.</li>
           <li>AI가 조용하다던 곳마다 지금과 가장 붐빌 때의 사람 수를 표에서 견줘요. 곳마다 GenRank.com 원문 링크가 있어요.</li>
           <li>AI는 언제 가면 되는지 거의 말하지 않아요. 그래서 AI가 추천한 세 곳의 순서를 바꿔요. 같은 곳, 같은 시각인데 붐빔이 1곳에서 0곳이 돼요. 회색 칸은 문 닫은 때라 피해 가요.</li>
           <li>번호를 끌면 시각도 직접 바꿀 수 있어요.</li>
