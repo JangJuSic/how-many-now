@@ -55,18 +55,21 @@ export async function QuietHome() {
 
   return (
     <>
-      <Quiet scenes={scenes} crowds={crowds} now={Date.now()} />
-      <section className="wrap list">
-        <h2>AI 답을 모아 보니</h2>
-        <p className="fact">
-          {found!.weeks.length}주 동안 AI들이 한 답 {found!.answers.toLocaleString('ko-KR')}개에서, 서울의 놀 곳이 조용하거나 여유롭다고 쓴 문장을 <b>{found!.said.length}개</b> 찾았어요.
-          {' '}그중 언제 가야 하는지 말한 문장은 <b>{timed}개</b>예요.
-        </p>
-        {busyAt(worst) > 0 && (
+      <Quiet scenes={scenes} crowds={crowds} now={Date.now()}>
+        <section className="wrap list">
+          <h2>
+            {busyAt(worst) > 0
+              ? `AI가 조용하다던 ${places.length}곳 중 ${busyAt(worst)}곳이 ${worst === null ? '지금 붐벼요' : `${hour(worst)}에 붐빈다고 예측돼요`}`
+              : `AI가 조용하다던 ${places.length}곳이 앞으로 12시간은 붐비지 않아요`}
+          </h2>
           <p className="fact">
-            그 문장에 나온 {places.length}곳 중 <b>{busyAt(worst)}곳</b>이 {worst === null ? '지금 붐벼요' : `${hour(worst)}에 붐빈다고 예측돼요`}.
+            AI들의 답 {found!.answers.toLocaleString('ko-KR')}개에서 서울의 놀 곳이 조용하거나 여유롭다고 쓴 문장을 <b>{found!.said.length}개</b> 찾았어요.
+            {' '}언제 가야 하는지까지 말한 문장은 <b>{timed}개</b>예요.
           </p>
-        )}
+        </section>
+      </Quiet>
+      <section className="wrap list">
+        <h2>이렇게 셌어요</h2>
         <p className="more">
           조용한지는 소리를 재지 않고 사람 수로만 봐요. 서울시가 정한 네 단계 중 ‘여유’일 때 AI 말과 맞는다고 하고, ‘약간 붐빔’부터 붐비는 곳으로 셌어요.
           문장은 AI가 쓴 그대로이고, 출처는 GenRank.com이에요 ({weekName(found!.weeks.at(-1)!)}부터 {weekName(found!.weeks[0])}까지 측정).

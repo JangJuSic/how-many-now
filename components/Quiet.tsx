@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { about, clock, crowdAt, hour, people, type Crowd } from '../lib/crowd.ts';
 import { stepsOf } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
@@ -57,7 +57,7 @@ function Meetings({ crowds, now }: { crowds: Record<string, Crowd>; now: number 
   );
 }
 
-export function Quiet({ scenes, crowds, now }: { scenes: Scene[]; crowds: Record<string, Crowd>; now: number }) {
+export function Quiet({ scenes, crowds, now, children }: { scenes: Scene[]; crowds: Record<string, Crowd>; now: number; children?: ReactNode }) {
   const [i, setI] = useState(0);
   const top = useRef<HTMLDivElement>(null);
   const show = (n: number) => {
@@ -72,8 +72,9 @@ export function Quiet({ scenes, crowds, now }: { scenes: Scene[]; crowds: Record
         <Stage key={scenes[i].id} scene={scenes[i]} onNext={() => show((i + 1) % scenes.length)} />
       </div>
       <Meetings crowds={crowds} now={now} />
+      {children}
       <section className="wrap list">
-        <h2>AI가 조용하다고 한 서울 {firsts.length}곳</h2>
+        <h2>문장마다 확인하기</h2>
         <ul className="rows said">
           {firsts.map(({ s, n }) => (
             <li key={s.id}>
