@@ -18,7 +18,7 @@ export function HomeView() {
         <Suspense fallback={<Waiting />}><FlowHome /></Suspense>
         <details className="wrap fold asked">
           <summary>장소는 어디서 가져왔나요?</summary>
-          <p>GenRank.com이 여러 AI에게 매주 같은 질문을 하고 모은 답이에요.</p>
+          <p>GenRank.com은 여러 AI에게 매주 같은 질문을 하고 답을 모아요. 그 답에 나온 서울의 놀 곳을 나온 순서대로 가져왔어요.</p>
           <ul>
             {ASKED.map((q) => (
               <li key={q.slug}>

@@ -360,7 +360,7 @@ select {
 .which select { flex: 1; border-bottom: 1px solid var(--line); }
 .flow { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
 .look { padding: 14px 0 0; }
-.flow h2 { padding: 0 14px; font-size: clamp(25px, 7.4vw, 34px); letter-spacing: -.025em; min-height: 2.4em; }
+.flow h2 { padding: 0 14px; font-size: clamp(22px, 6.6vw, 34px); letter-spacing: -.025em; min-height: 2.4em; }
 .source { padding: 6px 14px 0; font-size: 13px; color: var(--soft); }
 .names { display: flex; margin-top: 12px; }
 .names b { flex: 1; min-width: 0; padding: 0 2px; font-size: 14.5px; letter-spacing: -.035em; font-weight: 800; line-height: 1.25; text-align: center; align-self: flex-end; }
@@ -380,7 +380,7 @@ select {
 .dot-stop:focus-visible .grab { stroke: var(--ink); stroke-width: 3; }
 .key { padding: 6px 14px 10px; font-size: 13px; color: var(--soft); }
 .key span { display: inline-block; }
-/* 순서 목록의 단계 표시는 그림보다 진하다. */
+/* 순서 목록의 단계 표시는 그림보다 한 단계씩 진하다. 단계 이름을 늘 함께 쓴다. */
 .do { --l0: #d9e0ec; --l1: #9fb0c8; --l2: #4a6488; --l3: #1b2430; border-top: 1px solid var(--line); padding: 0 14px; }
 .score { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 46px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 700; }
 .score > span:not(.hidden) { display: flex; align-items: center; gap: 7px; }
@@ -421,7 +421,7 @@ select {
   .pic { max-width: 440px; margin: 0 auto; }
   .names b { font-size: 17px; }
   .flow { display: grid; grid-template-columns: 1.15fr 1fr; }
-  /* 순서 목록의 단계 표시는 그림보다 진하다. */
+  /* 순서 목록의 단계 표시는 그림보다 한 단계씩 진하다. 단계 이름을 늘 함께 쓴다. */
 .do { --l0: #d9e0ec; --l1: #9fb0c8; --l2: #4a6488; --l3: #1b2430; border-top: 0; border-left: 1px solid var(--line); padding: 10px 24px 0; }
   .look { padding-top: 22px; }
   .flow h2, .source, .key { padding-inline: 24px; }

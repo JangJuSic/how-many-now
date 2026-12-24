@@ -64,7 +64,7 @@ export default async function AskPage({ params }: Props) {
             );
           })}
         </ul>
-        <Link className="button" href="/">데이트나 가족 외출로 골라 보기</Link>
+        <Link className="button" href="/">덜 붐비는 순서 보기</Link>
       </main>
       <Foot week={found?.weeks[0]} />
     </>
