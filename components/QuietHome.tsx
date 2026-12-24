@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { askedText, entityUrl, questionUrl, weekName, withTime } from '../lib/answers.ts';
+import { askedText, entityUrl, questionUrl, weekName } from '../lib/answers.ts';
 import { crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { isBusy } from '../lib/findings.ts';
 import { getSaid } from '../lib/said.ts';
@@ -57,7 +57,6 @@ export async function QuietHome({ who }: { who: Who }) {
   const worst = steps.reduce<number | null>((a, at) => (notCalm(at) > notCalm(a) ? at : a), null);
   const known = levelsAt(worst).length;
   const calm = known - notCalm(worst);
-  const timed = withTime(found!.said);
   const latest = found!.weeks[0];
   const next = new Date(Date.parse(`${latest}T00:00:00Z`) + 7 * 86400e3).toISOString().slice(0, 10);
   // 새 주는 보통 일요일에 시작한다. 열흘이 넘도록 새 답이 없으면 못 받은 것으로 보고 그대로 알린다.
@@ -66,17 +65,9 @@ export async function QuietHome({ who }: { who: Who }) {
 
   return (
     <>
-      <Quiet scenes={scenes} crowds={crowds} now={Date.now()} news={news} worst={worst} headline={
+      <Quiet scenes={scenes} crowds={crowds} news={news} worst={worst} headline={
         <h2>AI가 조용하다던 {known}곳 중 {worst === null ? '지금' : `${hour(worst)}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</h2>
-      }>
-        <section className="wrap list">
-          <h2>{timed * 5 < found!.said.length ? 'AI는 언제 가야 하는지 거의 말하지 않아요' : 'AI가 쓴 문장을 세어 봤어요'}</h2>
-          <p className="fact">
-            AI들의 답 {found!.answers.toLocaleString('ko-KR')}개에서 서울의 놀 곳이 조용하거나 여유롭다고 쓴 문장을 <b>{found!.said.length}개</b> 찾았어요.
-            {' '}언제 가면 되는지까지 말한 문장은 <b>{timed}개</b>예요.
-          </p>
-        </section>
-      </Quiet>
+      } />
       <details className="wrap fold">
         <summary>이렇게 셌어요</summary>
         <p>

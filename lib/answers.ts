@@ -34,7 +34,8 @@ export function readWeek(slug: string, body: any): Week | undefined {
     .map((r: any) => ({
       ai: names.get(r.model_id) ?? r.model_id,
       text: r.response_text,
-      entities: (r.entities ?? []).map((e: any) => ({ slug: e.slug, name: e.name })),
+      // 답에 나온 순서대로 둔다. 순서가 이 앱의 자료다.
+      entities: [...(r.entities ?? [])].sort((a: any, b: any) => (a.rank ?? 0) - (b.rank ?? 0)).map((e: any) => ({ slug: e.slug, name: e.name })),
     }));
   return { slug, week: body.week_start, answers };
 }

@@ -2,6 +2,7 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { cache } from 'react';
 import { ASKED, collect, readWeek, type Collection, type Week } from './answers.ts';
 
 const BASE = process.env.GENRANK_API_BASE ?? 'https://www.genrank.com/api/v2';
@@ -18,7 +19,7 @@ const loadLatest = unstable_cache(
     if (!week?.answers.length) throw new Error('GenRank 답변이 비어 있음');
     return week;
   },
-  ['genrank-answers'],
+  ['genrank-answers-2'],
   // 측정은 주 1회다. 새 주가 나온 날 안에 반영되도록 6시간마다 확인한다.
   { revalidate: 6 * 60 * 60 },
 );
@@ -31,8 +32,8 @@ const loadHistory = async (): Promise<Week[]> => {
   }
 };
 
-/** AI가 서울의 놀 곳을 조용하다고 쓴 문장. 지난 주는 저장해 둔 것, 이번 주는 새로 읽은 것을 쓴다. */
-export async function getSaid(): Promise<Collection | undefined> {
+/** 지난 주는 저장해 둔 것, 이번 주는 새로 읽은 것을 쓴다. 한 화면에서 여러 번 불러도 한 번만 읽는다. */
+const getWeeks = cache(async (): Promise<Week[]> => {
   const history = await loadHistory();
   const latest = process.env.GENRANK_API_KEY
     ? await Promise.all(
@@ -46,5 +47,18 @@ export async function getSaid(): Promise<Collection | undefined> {
     : [];
   const weeks = new Map(history.map((w) => [`${w.slug} ${w.week}`, w]));
   for (const w of latest) if (w) weeks.set(`${w.slug} ${w.week}`, w);
-  return weeks.size ? collect([...weeks.values()]) : undefined;
+  return [...weeks.values()];
+});
+
+/** AI가 서울의 놀 곳을 조용하다고 쓴 문장 */
+export async function getSaid(): Promise<Collection | undefined> {
+  const weeks = await getWeeks();
+  return weeks.length ? collect(weeks) : undefined;
+}
+
+/** 질문마다 가장 새 주의 답 */
+export async function getAnswers(): Promise<Week[]> {
+  const newest = new Map<string, Week>();
+  for (const w of await getWeeks()) if (w.week > (newest.get(w.slug)?.week ?? '')) newest.set(w.slug, w);
+  return [...newest.values()];
 }

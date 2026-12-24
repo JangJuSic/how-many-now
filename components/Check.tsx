@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { placesIn, quietQuotes } from '../lib/quotes.ts';
 import { calmHours } from '../lib/calm.ts';
+import { firstTimes, hoursOf, nearestThree } from '../lib/flow.ts';
 import { Said } from './Said.tsx';
 import { nextCalm, stepsOf } from '../lib/stage.ts';
 import { Share } from './Share.tsx';
@@ -26,6 +27,15 @@ export function Check({ crowds, slugs }: { crowds: Record<string, Crowd>; slugs:
     })
     .sort((a, b) => a.step - b.step)
     .at(0);
+  // 답에 나온 순서대로 읽어, 서로 가까운 세 곳을 덜 붐비는 순서로 바꾸러 간다.
+  const three = nearestThree(
+    [...found]
+      .sort((a, b) => text.indexOf(a.text) - text.indexOf(b.text))
+      .filter((f) => crowds[slugs[f.place.name]])
+      .map((f) => ({ slug: slugs[f.place.name], name: f.text, lat: f.place.lat, lng: f.place.lng, key: f.spot ?? slugs[f.place.name] })),
+    12,
+  );
+  const times = firstTimes(hoursOf(Object.values(crowds)), 14, 3);
   return (
     <div className="wrap check">
       <label htmlFor="answer">AI가 한 답</label>
@@ -49,6 +59,11 @@ export function Check({ crowds, slugs }: { crowds: Record<string, Crowd>; slugs:
                   </Share>
                 </div>
               </>
+            )}
+            {three && times.length === 3 && (
+              <p className="more order">
+                <Link href={`/plan?p=${three.map((s) => encodeURIComponent(s.key)).join(',')}&t=${times.join(',')}&from=mine`} prefetch={false}>{three.map((s) => s.name).join(', ')}, 덜 붐비는 순서로 가기</Link>
+              </p>
             )}
             <ul className="rows said">
               {found.map(({ text: name, place }) => {

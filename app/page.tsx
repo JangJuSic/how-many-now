@@ -4,8 +4,8 @@ import { SITE_NAME } from '../lib/site.ts';
 
 export const dynamic = 'force-dynamic';
 
-const title = 'AI가 조용하다던 그곳, 지금 몇 명?';
-const description = '데이트나 가족 외출 장소를 AI에게 물었나요? AI가 조용하다던 서울의 그곳에 지금 몇 명 있는지 보고, 여유로운 시각을 골라 보내세요.';
+const title = 'AI가 고른 세 곳, 사람들과 엇갈려 가기';
+const description = '데이트나 가족 외출에서 갈 세 곳을, 사람이 덜 몰리는 순서로 바꿔 드려요. AI가 추천한 서울의 놀 곳과 서울시의 실시간 인구 예측을 써요.';
 export const metadata: Metadata = {
   title: { absolute: `${title} | ${SITE_NAME}` },
   description,

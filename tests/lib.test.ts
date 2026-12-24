@@ -1,3 +1,4 @@
+import { bestOrder, betterStart, compare, countLevels, firstChange, firstTimes, hoursOf, nearestThree, planQuery, readPlan, sayLevels, valuesOf, type Stop } from '../lib/flow.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { about, parseLive, people, clock } from '../lib/crowd.ts';
 import { exactMatch, nearbyFun, partialMatches, placeBySlug, slugOf } from '../lib/search.ts';
 import { countPicks, weekLabel } from '../lib/questions.ts';
 import { busyByHour, mentioned, missedByAi } from '../lib/findings.ts';
-import type { Level } from '../lib/crowd.ts';
+import type { Crowd, Level } from '../lib/crowd.ts';
 import { PLACES } from '../lib/places.ts';
 import { quietQuotes } from '../lib/quotes.ts';
 import { ASKED, collect, readWeek } from '../lib/answers.ts';
@@ -211,4 +212,61 @@ test('지난주에도 나온 문장은 새 문장으로 세지 않는다', () =>
   const found = collect([said('2026-12-13', same), said('2026-12-20', `${same}\n- **노들섬**: 여유롭게 야경 보며 걷기 좋아요.`)]);
   assert.equal(found.said.length, 2);
   assert.equal(found.fresh, 1);
+});
+
+const MORNING = Date.parse('2026-12-24T07:20:00+09:00');
+const oclock = (h: number) => Date.parse(`2026-12-24T${String(h).padStart(2, '0')}:00:00+09:00`);
+const day = (levels: Level[], from = 12): Crowd => ({ min: 100, max: 200, level: '여유', at: MORNING, forecast: levels.map((level, i) => ({ at: oclock(from + i), min: 100 * (i + 1), max: 100 * (i + 1), level })) });
+const at3 = (slug: string, lng: number): Stop => ({ slug, key: slug, name: slug, lat: 37.5, lng });
+const THREE = [at3('가', 127), at3('나', 127.01), at3('다', 127.03)];
+
+test('가능한 순서를 모두 견줘 붐빔이 가장 적은 순서를 고른다', () => {
+  const crowds = { 가: day(['붐빔', '여유', '여유']), 나: day(['여유', '붐빔', '여유']), 다: day(['여유', '여유', '붐빔']) };
+  const times = [12, 13, 14].map(oclock);
+  assert.equal(sayLevels(valuesOf(THREE, crowds, [0, 1, 2], times)), '세 곳 다 붐벼요');
+  const best = bestOrder(THREE, crowds, times);
+  assert.deepEqual(best.counts, [0, 0, 0, 0, 3]);
+  // 똑같이 여유로운 두 순서(나다가, 다가나) 중 덜 움직이는 쪽
+  assert.deepEqual(best.order, [2, 0, 1]);
+  assert.deepEqual(firstChange([0, 3, 0, 0, 0], best.counts), { level: '붐빔', from: 3, to: 0 });
+  assert.ok(compare(best.counts, [0, 1, 0, 0, 2]) < 0);
+});
+
+test('순서를 바꿔도 나아지지 않으면 나아졌다고 하지 않는다', () => {
+  const same = day(['붐빔', '붐빔', '붐빔', '보통', '보통', '보통']);
+  const crowds = { 가: same, 나: same, 다: same };
+  const times = [12, 13, 14].map(oclock);
+  const counts = countLevels(valuesOf(THREE, crowds, [0, 1, 2], times));
+  const best = bestOrder(THREE, crowds, times);
+  assert.equal(compare(best.counts, counts), 0);
+  assert.deepEqual(best.order, [0, 1, 2]);
+  // 세 시간 안에서 늦추면 줄어든다.
+  assert.equal(betterStart(THREE, crowds, [12, 13, 14, 15, 16, 17].map(oclock), times, counts)?.shift, 3);
+  // 값이 없는 곳은 여유로운 곳으로 세지 않는다.
+  assert.equal(countLevels(valuesOf(THREE, { 가: same }, [0, 1, 2], times))[0], 2);
+});
+
+test('나들이 시각은 오전 7시 뒤만 쓰고, 늦은 밤에는 내일 아침으로 넘어간다', () => {
+  const next = (from: number) => ({ ...day([]), forecast: Array.from({ length: 12 }, (_, i) => ({ at: oclock(0) + (from + i) * 3600e3, min: 1, max: 1, level: '여유' as Level })) });
+  assert.deepEqual(hoursOf([next(8)]).length, 12);
+  assert.deepEqual(firstTimes(hoursOf([next(8)]), 14, 3), [14, 16, 18].map(oclock));
+  assert.deepEqual(firstTimes(hoursOf([next(17)]), 14, 3), [17, 19, 21].map(oclock));
+  assert.deepEqual(hoursOf([next(22)]), [31, 32, 33].map((h) => oclock(0) + h * 3600e3));
+});
+
+test('가까운 세 곳을 답에 나온 순서 그대로 고르고, 계획 주소는 다시 읽힌다', () => {
+  const far = at3('라', 127.5);
+  assert.deepEqual(nearestThree([THREE[2], far, THREE[0], THREE[1]], 12)?.map((s) => s.slug), ['다', '가', '나']);
+  assert.equal(nearestThree([THREE[0], THREE[1], far], 12), undefined);
+  const times = [14, 16, 18].map(oclock);
+  const query = new URLSearchParams(planQuery(THREE, [2, 0, 1], times));
+  assert.deepEqual(readPlan(query.get('p'), query.get('t'), MORNING), { keys: ['다', '가', '나'], times });
+  assert.equal(readPlan('가,나', `${times[1]},${times[0]}`, MORNING), undefined);
+  assert.equal(readPlan('가,가', `${times[0]},${times[1]}`, MORNING), undefined);
+  assert.equal(readPlan('가,나', `${times[0]},${times[1]}`, MORNING + 3 * 86400e3), undefined);
+});
+
+test('AI 답의 장소는 답에 나온 순서대로 읽는다', () => {
+  const week = readWeek('places-best-general', { week_start: '2026-12-20', models: [], responses: [{ model_id: 'a', status: 'ok', response_text: '답', entities: [{ slug: 'b', name: '나', rank: 2 }, { slug: 'a', name: '가', rank: 1 }] }] });
+  assert.deepEqual(week?.answers[0].entities.map((e) => e.name), ['가', '나']);
 });

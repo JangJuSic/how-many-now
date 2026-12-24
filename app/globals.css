@@ -256,7 +256,7 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .links { padding-top: 28px; padding-bottom: 28px; }
 .links a { display: block; padding: 15px 0; border-top: 1px solid var(--line); font-size: 18px; font-weight: 900; text-underline-offset: 4px; }
 .links a:last-child { border-bottom: 1px solid var(--line); }
-.links small { display: block; font-size: 14px; font-weight: 500; }
+.links small { display: inline-block; width: 100%; font-size: 14px; font-weight: 500; }
 
 .check { padding-block: 16px 28px; }
 .check label { font-size: 15px; font-weight: 700; }
@@ -346,3 +346,82 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 }
 .stage h2 small { font-size: 14px; font-weight: 500; white-space: nowrap; }
 .actions a { white-space: nowrap; }
+
+/* 첫 화면: 세 곳의 띠 사이로 난 길 하나. 결과 문장, 그림, 가는 순서, 할 일을 상자 하나에 모은다. */
+.which { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 14px; }
+.which label { flex: none; font-weight: 700; }
+select {
+  min-width: 0; height: 44px; padding: 0 26px 0 0; border: 0; background: no-repeat right 4px center / 11px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2315181a' stroke-width='2'/%3E%3C/svg%3E");
+  color: inherit; font: inherit; appearance: none; text-overflow: ellipsis; cursor: pointer; border-radius: 0;
+}
+.which select { flex: 1; border-bottom: 1px solid var(--line); }
+.flow { margin-top: 10px; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+.look { padding: 14px 0 0; }
+.flow h2 { padding: 0 14px; font-size: clamp(25px, 7.4vw, 34px); letter-spacing: -.025em; min-height: 2.4em; }
+.source { padding: 6px 14px 0; font-size: 13px; color: var(--soft); }
+.names { display: flex; margin-top: 12px; }
+.names b { flex: 1; min-width: 0; padding: 0 2px; font-size: 14.5px; letter-spacing: -.035em; font-weight: 900; line-height: 1.25; text-align: center; align-self: flex-end; }
+.flow svg { display: block; width: 100%; height: auto; margin-top: 4px; }
+.flow .rule { stroke: var(--line); stroke-width: 1; }
+.flow .hr { font-size: 12.5px; font-weight: 500; fill: var(--soft); }
+.flow .hr.on { font-weight: 900; fill: var(--ink); }
+.band { fill: var(--c); }
+.way { fill: none; stroke: var(--ink); stroke-width: 5.5; stroke-linecap: round; }
+.way.under { stroke: #fff; stroke-width: 12; }
+.dot-stop { cursor: grab; touch-action: none; }
+.dot-stop:active { cursor: grabbing; }
+.dot-stop circle { fill: var(--ink); stroke: #fff; stroke-width: 3; }
+.dot-stop .grab { fill: transparent; stroke: none; }
+.dot-stop text { fill: #fff; font-size: 16px; font-weight: 900; text-anchor: middle; pointer-events: none; }
+.dot-stop, .dot-stop:focus-visible { outline: none; }
+.dot-stop:focus-visible .grab { stroke: var(--ink); stroke-width: 3; }
+.key { padding: 6px 14px 10px; font-size: 13px; color: var(--soft); }
+.key span { display: inline-block; }
+.do { border-top: 2px solid var(--ink); padding: 0 14px; }
+.score { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 46px; border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 700; }
+.score > span:not(.hidden) { display: flex; align-items: center; gap: 7px; }
+.score .plain { margin-left: auto; font-size: 14px; font-weight: 500; }
+.cells { display: flex; gap: 2px; }
+.cells i { width: 15px; height: 15px; border-radius: 3px; background: var(--c, #fff); box-shadow: inset 0 0 0 1px var(--l3); }
+.stops { list-style: none; margin: 0; padding: 0; }
+.stops li { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; min-height: 60px; border-bottom: 1px solid var(--line); }
+.stops li > i { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 15px; font-weight: 900; font-style: normal; line-height: 26px; text-align: center; }
+.stops li > span { min-width: 0; }
+.stops select { height: 34px; max-width: 100%; padding-right: 15px; background-position: right 1px center; background-size: 9px; font-size: 16px; }
+.names .long { font-size: 13.5px; letter-spacing: -.05em; }
+.stops .pair { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.stops .pair select { flex: 0 1 auto; field-sizing: content; }
+.stops .pair select:first-child { flex: none; }
+.stops .where { font-weight: 900; }
+.stops small { display: block; font-size: 13px; color: var(--soft); line-height: 1.3; }
+.stops li > .level { min-width: 92px; padding: 5px 10px 6px; border-radius: 8px; background: var(--c, #fff); text-align: center; line-height: 1.25; }
+.stops .level b { font-size: 16px; font-weight: 900; }
+.stops .level small { color: var(--ink); white-space: nowrap; }
+.later { display: block; width: 100%; padding: 8px 0; text-align: left; font-size: 15px; }
+.flow .actions { margin-top: 14px; }
+.look .actions { margin: 10px 14px 0; }
+.look .score { margin: 10px 14px 0; min-height: 52px; border-block: 1px solid var(--line); }
+.flow .extra { margin: 6px 0 0; }
+.links { margin-top: 24px; }
+@media (max-width: 350px) {
+  .names b { font-size: 13px; }
+  .stops li { gap: 7px; }
+  .stops select { font-size: 14px; }
+  .stops li > .level { min-width: 82px; padding-inline: 5px; }
+}
+/* 넓은 화면에서는 그림과 순서를 나란히 둔다. */
+@media (min-width: 900px) {
+  .wrap.board { max-width: 1000px; }
+  .board .tabs { max-width: 600px; }
+  .pic { max-width: 440px; margin: 0 auto; }
+  .names b { font-size: 17px; }
+  .flow { display: grid; grid-template-columns: 1.15fr 1fr; }
+  .do { border-top: 0; border-left: 2px solid var(--ink); padding: 10px 24px 0; }
+  .look { padding-top: 22px; }
+  .flow h2, .source, .key { padding-inline: 24px; }
+  .look .actions, .look .score { margin-inline: 24px; }
+  .names .long { font-size: 16px; }
+  .stops li { min-height: 78px; }
+}
+.order { font-size: 16px; font-weight: 700; }
+.order a { display: inline-block; padding: 8px 0; text-underline-offset: 4px; }

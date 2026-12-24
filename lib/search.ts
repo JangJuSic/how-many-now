@@ -46,7 +46,7 @@ export function partialMatches(query: string): Match[] {
   return found.slice(0, 12);
 }
 
-const km = (a: Place, b: Place) => {
+export const km = (a: Place, b: Place) => {
   const y = (a.lat - b.lat) * 111;
   const x = (a.lng - b.lng) * 88;
   return Math.hypot(x, y);
