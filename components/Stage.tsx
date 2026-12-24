@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { about, clock, crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
+import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { calmAt, calmerNear, claimIn, figures, type Near, nextCalm, SLOTS_AT, standing, stepsOf, unitFor } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
 import { Picture } from './Picture.tsx';
@@ -84,9 +84,8 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
   const here = useMemo(() => standing(value.level, entered ? count : 0), [value.level, count, entered]);
   const calm = value.level === '여유';
   const calmStep = nextCalm(crowd, step);
-  const instead = calm ? undefined : calmerNear(scene.near, crowds, at, value.level);
+  const instead = calm ? undefined : calmerNear(scene.near, crowds, at, value);
   const top = Math.max(...steps.map((s) => crowdAt(crowd, s)!.max), 1);
-  const place = scene.name === scene.area ? scene.name : `${scene.name}(${scene.area} 일대)`;
 
   const query = at === null ? '' : `?at=${at}`;
 
@@ -104,9 +103,12 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
 
   return (
     <article className="stage">
-      <p className="answer">
-        “<Said scene={scene} />” <span><b>{scene.ai}</b>의 답, <a href={scene.questionUrl}>원문</a></span>
-      </p>
+      <header>
+        <h2>{scene.name}{scene.name !== scene.area && <small> {scene.area} 일대의 사람 수</small>}</h2>
+        <p className="answer">
+          “<Said scene={scene} />” <span>{scene.ai}의 답, <a href={scene.questionUrl}>GenRank.com 원문</a> <span className="wk">({scene.week})</span></span>
+        </p>
+      </header>
       <div
         ref={box} className={`floor${calm ? ' calm' : ''}`}
         onPointerDown={(e) => { setTouched(true); drag.current = { x: e.clientX, step }; e.currentTarget.setPointerCapture(e.pointerId); }}
@@ -124,15 +126,11 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
         {!touched && steps.length > 1 && <span className="hint" aria-hidden="true">{step > 0 && !shown ? '시간을 미리 돌려 보는 중' : '← 밀면 시간이 바뀌어요 →'}</span>}
       </div>
 
-      <div className="result" aria-live="polite">
-        <p className="when">
-          <span className={at === null ? 'tag' : 'tag guess'}>{at === null ? `${clock(crowd.at)}에 잰 값` : `${hour(at)} 예측`}</span>
-          <small>사람 하나가 {unit.toLocaleString('ko-KR')}명</small>
-        </p>
-        <p className="verdict">{place} <span>{about(value)}</span></p>
-        <p className="basis"><b>서울시 단계로 ‘{value.level}’.</b> {calm ? 'AI 말처럼 한적한 때예요.' : levelRank(value.level) >= 2 ? 'AI가 말한 느낌과 다를 수 있어요.' : 'AI 말만큼 한적하지는 않을 수 있어요.'}</p>
-        {air?.dust && <p className="air">지금 초미세먼지 {air.dust.label} {air.dust.value}{air.temp !== undefined && `, ${air.temp}도`} <small>{air.dust.at} 기준</small></p>}
-      </div>
+      <dl className="reading" aria-live="polite">
+        <div><dt>{at === null ? '지금' : '예측'}</dt><dd>{at === null ? clock(crowd.at) : hour(at)}</dd></div>
+        <div><dt>사람 수</dt><dd>{about(value)}</dd></div>
+        <div className={LEVEL_CLASS[value.level]}><dt>붐비는 정도</dt><dd>{value.level}</dd></div>
+      </dl>
 
       {steps.length > 1 && (
         <div className="bars mini" role="group" aria-label="시각 고르기">
@@ -156,47 +154,51 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
               ? `${scene.name}, 지금 ${about(value)}. 여유롭대. (${clock(crowd.at)}에 잰 서울시 추정값)`
               : `${hour(at)}에 ${scene.name}에서 볼까? 그때 ${about(value)}, 여유로울 거래. (서울시 예측)`}
           >
-            {at === null ? '지금 여유롭다고 보내기' : `${hour(at)}에 만나자고 보내기`}
+            {at === null ? '지금 여유롭다고 보내기' : `${hour(at)}로 보내기`}
           </Share>
         ) : calmStep >= 0 ? (
           <button type="button" onClick={() => go(calmStep)}>{calmStep === 0 ? '여유로운 지금으로 돌아가기' : `여유로운 ${hour(steps[calmStep]!)}로 옮기기`}</button>
         ) : (
           <button type="button" onClick={onNext}>오늘은 여유로운 때가 없어요. 다른 곳 보기</button>
         )}
-        {calm && <a href={mapUrl(scene.name)} target="_blank" rel="noreferrer">가는 길</a>}
-      </div>
-      {instead && (
-        <div className="instead">
-          <p>
-            {at === null ? '지금' : `${hour(at)}엔`} 여기가 덜 붐벼요
-            <strong><Link href={`/place/${encodeURIComponent(instead.slug)}`} prefetch={false}>{instead.name}</Link> <span>{about(instead.value)}</span></strong>
-            <small>서울시 단계로 ‘{instead.value.level}’, 지금 고른 곳은 ‘{value.level}’. 직선으로 {instead.km < 1 ? `${Math.round(instead.km * 10) * 100}m` : `${Number(instead.km.toFixed(1))}km`}</small>
-          </p>
-          <Share
-            path={`/place/${encodeURIComponent(instead.slug)}${query}`}
-            text={`${at === null ? '지금' : `${hour(at)}에`} ${scene.name} 말고 ${instead.name} 어때? 거기가 덜 붐빈대, ${about(instead.value)}. (${at === null ? '서울시 추정값' : '서울시 예측'})`}
-          >
-            여기로 보내기
-          </Share>
-        </div>
-      )}
-      <div className="side">
-        {at !== null && (
+        {at !== null && calm && (
           <a
             href={`/alarm/${encodeURIComponent(scene.slug)}?at=${at}`} download="plan.ics"
             onClick={() => { if (!meetings.has(scene.slug, at)) meetings.toggle({ slug: scene.slug, name: scene.name, at, seen: value.min || value.max, level: value.level }); }}
           >
-            {meetings.has(scene.slug, at) ? '담았어요' : '1시간 전 알림 받기'}
+            {meetings.has(scene.slug, at) ? '알림 받았어요' : '1시간 전 알림'}
           </a>
         )}
-        <Picture src={`/card/${encodeURIComponent(scene.slug)}?word=${encodeURIComponent(claimIn(scene.text, scene.word))}${at === null ? '' : `&at=${at}`}`} />
-        <button type="button" onClick={onNext}>다른 문장 보기</button>
-        <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨와 먼지</Link>
       </div>
-      <p className="source">
-        “{scene.asked}”에 한 답이에요. <a href={scene.questionUrl}>GenRank.com 질문</a>
-        {scene.entityUrl && <>, <a href={scene.entityUrl}>GenRank.com의 {scene.name}</a></>} <span className="wk">({scene.week} 측정)</span>
-      </p>
+      <details className="extra">
+        <summary>더 보기</summary>
+        <ul>
+          {instead && (
+            <li>
+              <span>
+                {at === null ? '지금' : `${hour(at)}에`} 사람이 더 적은 가까운 곳: <Link href={`/place/${encodeURIComponent(instead.slug)}`} prefetch={false}>{instead.name}</Link>
+                <small>{about(instead.value)}, {instead.value.level}. 직선으로 {instead.km < 1 ? `${Math.round(instead.km * 10) * 100}m` : `${Number(instead.km.toFixed(1))}km`}</small>
+              </span>
+              <Share
+                path={`/place/${encodeURIComponent(instead.slug)}${query}`}
+                text={`${at === null ? '지금' : `${hour(at)}에`} ${scene.name} 말고 ${instead.name} 어때? 거기가 사람이 더 적대, ${about(instead.value)}. (${at === null ? '서울시 추정값' : '서울시 예측'})`}
+              >
+                보내기
+              </Share>
+            </li>
+          )}
+          <li><Picture src={`/card/${encodeURIComponent(scene.slug)}?word=${encodeURIComponent(claimIn(scene.text, scene.word))}${at === null ? '' : `&at=${at}`}`} /></li>
+          <li><a href={mapUrl(scene.name)} target="_blank" rel="noreferrer">가는 길</a></li>
+          <li>
+            <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨와 먼지</Link>
+            {air?.dust && <small>초미세먼지 {air.dust.label} {air.dust.value}{air.temp !== undefined && `, ${air.temp}도`} ({air.dust.at})</small>}
+          </li>
+        </ul>
+        <p>
+          그림의 사람 하나는 {unit.toLocaleString('ko-KR')}명이에요. {scene.name !== scene.area && `${scene.name}만 따로 잰 값이 없어 ${scene.area} 일대의 사람 수예요. `}
+          붐비는 정도는 서울시가 정한 단계예요. AI가 받은 질문은 “{scene.asked}”예요.
+        </p>
+      </details>
     </article>
   );
 }

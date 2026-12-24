@@ -187,7 +187,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .demo h1 { font-size: clamp(27px, 8.2vw, 40px); margin: 4px 0 6px; }
 .demo video { display: block; width: auto; max-width: 100%; height: auto; max-height: 78dvh; margin: 18px auto 0; border: 1px solid var(--line); border-radius: 10px; }
 
-.when { font-size: 16px; margin: -4px 0 6px; }
 .rows li:has(> .why) { border-top: 1px solid var(--line); }
 .rows li:has(> .why) > a { border-top: 0; padding-bottom: 2px; min-height: 52px; }
 .rows .why { display: flex; flex-wrap: wrap; column-gap: 16px; padding-left: 26px; }
@@ -216,10 +215,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 .mast h1 { font-size: clamp(26px, 8.6vw, 46px); letter-spacing: -.02em; margin: 4px 0 8px; }
 .mast p { font-size: 15px; }
 .stage { padding-top: 14px; }
-.finding { margin-top: 12px; }
-.finding p { font-size: 18px; font-weight: 700; line-height: 1.4; }
-.finding b { font-size: 22px; font-weight: 900; }
-.finding small { font-size: 13px; font-weight: 500; color: var(--soft); white-space: nowrap; }
 .answer { font-size: 15px; line-height: 1.5; }
 .answer span { font-size: 13px; color: var(--soft); }
 .answer mark { font-weight: 900; text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -241,20 +236,9 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .people i:nth-child(5n)::before, .people i:nth-child(5n)::after { background: var(--l3); }
 .people i.in { opacity: 1; transform: none; }
 .hint { position: absolute; z-index: 1; white-space: nowrap; bottom: 10px; padding: 6px 13px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; }
-.when { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
-.when small { font-size: 13px; color: var(--soft); }
-.tag { padding: 2px 9px; border: 2px solid var(--ink); border-radius: 6px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; }
-.tag.guess { border-style: dashed; background: #fff; color: var(--ink); }
-.verdict { font-size: clamp(23px, 6.8vw, 34px); font-weight: 900; line-height: 1.28; letter-spacing: -.01em; margin-top: 4px; }
-.verdict span { white-space: nowrap; }
-.basis { font-size: 15px; margin-top: 6px; }
 .mini { margin-top: 12px; }
 .bars.mini button { grid-template-rows: 58px 24px; }
 .actions > button:first-child { flex: 2; }
-.side { display: flex; flex-wrap: wrap; column-gap: 18px; margin-top: 4px; }
-.side > * { min-height: 44px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-.source { font-size: 13px; color: var(--soft); margin-top: 4px; }
-.source a { display: inline-block; padding: 4px 0; }
 
 .said button, .said li > a {
   display: flex; width: 100%; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 13px 0 4px; border: 0; background: none; text-align: left; text-decoration: none;
@@ -266,7 +250,6 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .said .num { max-width: 40%; }
 .said q { display: block; quotes: '“' '”'; font-size: 15px; margin: 2px 0; }
 .said mark { text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.said button[aria-current] strong { text-decoration: underline; }
 .check .said .why { padding-left: 0; }
 .drop { min-height: 36px; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 500; text-decoration: underline; }
 
@@ -285,12 +268,6 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .said .first { display: flex; justify-content: space-between; gap: 12px; }
 .said .first b { white-space: nowrap; }
 
-.instead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--l2); border-radius: 10px; }
-.instead p { font-size: 14px; line-height: 1.4; min-width: 0; }
-.instead strong { display: block; font-size: 18px; }
-.instead strong span { white-space: nowrap; }
-.instead small { font-size: 13px; color: var(--soft); }
-.instead button { flex: none; max-width: 42%; min-height: 48px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; font-size: 15px; font-weight: 700; }
 @media (min-width: 700px) {
   .people i::before { width: 36px; height: 32px; margin-left: -18px; border-radius: 18px 18px 7px 7px; }
   .people i::after { width: 22px; height: 22px; margin-left: -11px; }
@@ -302,10 +279,6 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .tabs a { flex: 1; min-height: 42px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; text-decoration: none; }
 .tabs a + a { border-left: 2px solid var(--ink); }
 .tabs a[aria-current] { background: var(--ink); color: #fff; }
-.mast p b { font-weight: 700; }
-.finding a { font-size: 13px; font-weight: 500; }
-.air { font-size: 14px; margin-top: 2px; }
-.air small { font-size: 13px; color: var(--soft); }
 .plan { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 2px solid var(--ink); font-size: 17px; }
 .kept { padding-top: 14px; }
 .kept h2 { font-size: 18px; }
@@ -322,3 +295,54 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .demo h2 { font-size: 21px; margin-top: 28px; }
 .demo ol { margin: 10px 0 0; padding-left: 22px; }
 .demo li + li { margin-top: 6px; }
+
+/* 한 곳의 이야기는 상자 하나에 모은다: 장소와 AI 문장, 그림, 읽은 값, 막대, 할 일 */
+.stage { margin-top: 12px; padding: 0; border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; }
+.stage header { padding: 12px 14px 10px; }
+.stage h2 { font-size: 22px; }
+.stage .answer { margin-top: 4px; }
+.stage .floor { margin-top: 0; }
+.reading { display: grid; grid-template-columns: 1fr 1.35fr 1fr; margin: 0; border-bottom: 2px solid var(--ink); }
+.reading > div { padding: 8px 4px 9px; text-align: center; min-width: 0; }
+.reading > div + div { border-left: 1px solid var(--line); }
+.reading dt { font-size: 13px; color: var(--soft); }
+.reading dd { margin: 0; font-size: clamp(17px, 5vw, 22px); font-weight: 900; line-height: 1.3; white-space: nowrap; }
+.reading > div:last-child { background: var(--c); }
+.reading > div:last-child dt { color: var(--ink); }
+.stage .bars { margin: 14px 12px 0; }
+.stage .actions { margin: 12px 14px 0; }
+.extra, .fold { font-size: 15px; }
+.extra { margin: 6px 14px 0; }
+.extra summary, .fold summary { min-height: 46px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; cursor: pointer; list-style: none; }
+.extra summary::-webkit-details-marker, .fold summary::-webkit-details-marker { display: none; }
+.extra summary::after, .fold summary::after { content: '+'; font-size: 22px; font-weight: 500; }
+.extra[open] summary::after, .fold[open] summary::after { content: '\2212'; }
+.extra li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 4px 0; border-top: 1px solid var(--line); }
+.extra li > a, .extra li > button { padding: 9px 0; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.extra li > button { flex: none; }
+.extra li span small { display: block; }
+.extra small { font-size: 13px; color: var(--soft); }
+.extra p { padding: 10px 0 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--soft); }
+.fold summary { min-height: 54px; font-size: 17px; border-top: 1px solid var(--line); }
+.fold p { padding-bottom: 14px; }
+.links { padding-top: 0; }
+.list + .fold { margin-top: 24px; }
+
+.places { width: 100%; margin-top: 12px; border-collapse: collapse; }
+.places thead th { padding: 0 0 7px; border-bottom: 2px solid var(--ink); font-size: 15px; font-weight: 700; text-align: right; vertical-align: bottom; line-height: 1.3; }
+.places thead th:first-child { text-align: left; }
+.places small { display: block; font-size: 13px; font-weight: 500; }
+.places tbody tr { border-bottom: 1px solid var(--line); }
+.places tbody th { padding: 9px 8px 9px 0; text-align: left; font-weight: 500; line-height: 1.35; }
+.places tbody button { display: block; padding: 0; border: 0; background: none; font-size: 16px; font-weight: 700; text-align: left; line-height: 1.35; }
+.places tbody tr[aria-current] button { text-decoration: underline 3px var(--l3); text-underline-offset: 4px; }
+.places tbody a { display: inline-block; padding: 3px 0; font-size: 12px; letter-spacing: -.02em; color: var(--soft); text-underline-offset: 3px; }
+.places td { padding: 9px 0 9px 10px; text-align: right; white-space: nowrap; vertical-align: middle; }
+.places td b { font-size: 16px; font-weight: 900; }
+.places i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px var(--l3); }
+@media (max-width: 350px) {
+  .places tbody button, .places td b { font-size: 14px; }
+  .places td { padding-left: 6px; }
+}
+.stage h2 small { font-size: 14px; font-weight: 500; white-space: nowrap; }
+.actions a { white-space: nowrap; }

@@ -180,10 +180,13 @@ test('붐빌 때는 같은 시각에 더 한적한 가까운 곳 하나를 고�
   const crowd = (level: Level) => ({ min: 100, max: 200, level: '붐빔' as Level, at: now, forecast: [{ at, min: 100, max: 200, level }] });
   const crowds = { a: crowd('약간 붐빔'), b: crowd('보통'), c: crowd('여유') };
   const near = [{ slug: 'a', name: '가', km: 0.5 }, { slug: 'b', name: '나', km: 1 }, { slug: 'c', name: '다', km: 2 }, { slug: 'x', name: '없음', km: 0.1 }];
-  assert.equal(calmerNear(near, crowds, at, '붐빔')?.slug, 'c');
-  assert.equal(calmerNear(near.slice(0, 2), crowds, at, '붐빔')?.slug, 'b');
-  assert.equal(calmerNear(near.slice(0, 1), crowds, at, '붐빔'), undefined);
-  assert.equal(calmerNear(near, crowds, null, '붐빔'), undefined);
+  const here = { min: 300, max: 400, level: '붐빔' as Level };
+  assert.equal(calmerNear(near, crowds, at, here)?.slug, 'c');
+  assert.equal(calmerNear(near.slice(0, 2), crowds, at, here)?.slug, 'b');
+  assert.equal(calmerNear(near.slice(0, 1), crowds, at, here), undefined);
+  assert.equal(calmerNear(near, crowds, null, here), undefined);
+  // 단계가 낮아도 사람 수가 더 적지 않으면 권하지 않는다.
+  assert.equal(calmerNear(near, crowds, at, { ...here, max: 200 }), undefined);
   assert.equal(claimIn('길은 “조용하고, 차분한” 곳', '조용'), '조용하고');
 });
 

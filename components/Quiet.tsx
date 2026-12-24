@@ -2,10 +2,8 @@
 
 import Link from 'next/link';
 import { useRef, useState, type ReactNode } from 'react';
-import { about, clock, crowdAt, hour, people, type Crowd } from '../lib/crowd.ts';
-import { calmHours } from '../lib/calm.ts';
+import { about, clock, crowdAt, hour, people, type Crowd, type Level, type Range } from '../lib/crowd.ts';
 import { useMeetings } from './promises.ts';
-import { Said } from './Said.tsx';
 import { Stage, type Scene } from './Stage.tsx';
 
 const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔: 'l3' } as const;
@@ -42,41 +40,51 @@ function Meetings({ crowds, now }: { crowds: Record<string, Crowd>; now: number 
   );
 }
 
-export function Quiet({ scenes, crowds, now, news, children }: { scenes: Scene[]; crowds: Record<string, Crowd>; now: number; news: string; children?: ReactNode }) {
+/** 표에 먼저 보이는 줄 수 */
+const SHORT = 6;
+
+export function Quiet({ scenes, crowds, now, news, worst, headline, children }: { scenes: Scene[]; crowds: Record<string, Crowd>; now: number; news: string; /** 가장 많은 곳이 붐비는 시각 */ worst: number | null; headline: ReactNode; children?: ReactNode }) {
   const [i, setI] = useState(0);
+  const [all, setAll] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const show = (n: number) => {
     setI(n);
     top.current?.scrollIntoView({ block: 'start' });
   };
-  // 목록에는 장소마다 한 문장만 둔다.
-  const firsts = scenes.map((s, n) => ({ s, n })).filter(({ s }, n, all) => all.findIndex((x) => x.s.name === s.name) === n);
+  // 표에는 사람 수를 재는 구역마다 한 줄만 둔다. 위의 곳 수와 같다.
+  const firsts = scenes.map((s, n) => ({ s, n })).filter(({ s }, n, all) => all.findIndex((x) => x.s.slug === s.slug) === n);
   return (
     <>
       <Meetings crowds={crowds} now={now} />
       <div className="wrap" ref={top}>
         <Stage key={scenes[i].id} scene={scenes[i]} crowds={crowds} onNext={() => show((i + 1) % scenes.length)} />
       </div>
-      {children}
       <section className="wrap list">
-        <h2>장소마다 확인하기</h2>
-        <p className="more">{news}</p>
-        <ul className="rows said">
-          {firsts.map(({ s, n }) => (
-            <li key={s.id}>
-              <button type="button" aria-current={s.name === scenes[i].name || undefined} onClick={() => show(n)}>
-                <i className={LEVEL_CLASS[s.crowd.level]} />
-                <span>
-                  <span className="first"><strong>{s.name}</strong><b>{about(s.crowd)}</b></span>
-                  <q><Said scene={s} /></q>
-                  <small>{clock(s.crowd.at)}에 잰 값. {calmHours(s.crowd)}</small>
-                </span>
-              </button>
-              <p className="why"><a href={s.questionUrl}>GenRank.com, {s.ai}의 답 <span className="wk">({s.week})</span></a></p>
-            </li>
-          ))}
-        </ul>
+        {headline}
+        <table className="places">
+          <thead><tr><th scope="col">장소</th><th scope="col">지금<small>{clock(firsts[0].s.crowd.at)}</small></th><th scope="col">{worst === null ? '예측' : hour(worst)}<small>예측</small></th></tr></thead>
+          <tbody>
+            {firsts.map(({ s, n }, row) => {
+              const then = worst === null ? undefined : crowdAt(s.crowd, worst);
+              return (
+                <tr key={s.id} hidden={!all && row >= SHORT} aria-current={s.slug === scenes[i].slug || undefined}>
+                  <th scope="row">
+                    <button type="button" onClick={() => show(n)}>{s.name}{s.name !== s.area && <small>{s.area} 일대</small>}</button>
+                    <a href={s.questionUrl}>GenRank.com 원문 <span className="wk">({s.week})</span></a>
+                  </th>
+                  <Cell value={s.crowd} />
+                  {then ? <Cell value={then} /> : <td>모름</td>}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!all && firsts.length > SHORT && <button type="button" className="plain" onClick={() => setAll(true)}>{firsts.length}곳 모두 보기</button>}
+        <p className="more">장소를 누르면 위 그림이 그곳으로 바뀌어요. {news}</p>
       </section>
+      {children}
     </>
   );
 }
+
+const Cell = ({ value }: { value: Range & { level: Level } }) => <td><b>{people(value.min || value.max)}</b><small><i className={LEVEL_CLASS[value.level]} />{value.level}</small></td>;
