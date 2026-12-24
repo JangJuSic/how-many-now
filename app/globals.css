@@ -416,7 +416,7 @@ select {
 }
 /* 넓은 화면에서는 그림과 순서를 나란히 둔다. */
 @media (min-width: 900px) {
-  .wrap.board { max-width: 1000px; }
+  .wrap.board, .page:has(.flow) .wrap { max-width: 1000px; }
   .board .tabs { max-width: 600px; }
   .pic { max-width: 440px; margin: 0 auto; }
   .names b { font-size: 17px; }

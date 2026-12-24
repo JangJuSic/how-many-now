@@ -4,7 +4,7 @@ export function Foot({ week, map }: { week?: string; map?: boolean }) {
   return (
     <footer className="wrap foot">
       <p>
-        이 화면은 서울특별시 공공데이터를 이용해요. 사람 수와 초미세먼지 출처:{' '}
+        이 화면은 서울특별시 공공데이터를 이용해요. 사람 수, 먼지, 날씨 출처:{' '}
         <a href="https://data.seoul.go.kr/SeoulRtd/">서울시 실시간 도시데이터</a>. 사람 수는 휴대전화 신호로
         추정한 값이고, 재고 나서 보통 30분쯤 뒤에 올라와요.
       </p>
