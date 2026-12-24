@@ -146,7 +146,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
       <div className="look">
         <h2 aria-live="polite">{title}</h2>
         {answer && !own && (
-          <p className="source">“{answer.asked}”에 대한 {answer.ai}의 답이에요. <span className="wk"><a href={answer.url}>GenRank.com 원문</a> ({answer.week})</span></p>
+          <p className="source">“{answer.asked}”에 대한 {answer.ai}의 답이에요. <span className="wk">출처: <a href={answer.url}>GenRank.com 원문</a> ({answer.week})</span></p>
         )}
         {better && <div className="actions"><button type="button" onClick={() => setOrder(best.order)}>덜 붐비는 순서로 바꾸기</button></div>}
         {changed && (
