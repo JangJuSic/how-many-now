@@ -1,7 +1,6 @@
 import { allStops, getAir, getOuting, stopByKey } from '../lib/outing.ts';
 import type { Stop } from '../lib/flow.ts';
 import { Answers, Flow } from './Flow.tsx';
-import { Meetings } from './Meetings.tsx';
 
 /** AI 답을 못 받았을 때 예시로 넣는 곳 */
 const EXAMPLE = ['경복궁', '서촌', '익선동'];
@@ -20,7 +19,13 @@ export async function FlowHome() {
   const props = { times, hours, crowds, places: allStops(crowds), air: await getAir(answers[0]?.stops ?? example), now: Date.now() };
   return (
     <>
-      <Meetings crowds={crowds} now={props.now} />
+      <section className="wrap board so">
+        <h2>{said && said.timed * 5 < said.all ? '언제 가면 되는지는 AI가 거의 말하지 않아요' : '붐비는 때만 비켜 가요'}</h2>
+        <p>
+          {said && said.all > 0 && <>AI들의 답 {said.answers.toLocaleString('ko-KR')}개에서 조용하거나 여유롭다고 쓴 문장 <b>{said.all}개</b> 중 언제 가라고 말한 것은 <b>{said.timed}개</b>예요. </>}
+          그래서 AI가 추천한 세 곳을, 붐비는 때를 비켜 가는 순서로 바꿔 드려요.
+        </p>
+      </section>
       <div className="wrap board">
         {answers.length ? <Answers answers={answers} {...props} /> : (
           <>
@@ -29,15 +34,6 @@ export async function FlowHome() {
           </>
         )}
       </div>
-      {said && said.all > 0 && (
-        <section className="wrap list">
-          <h2>{said.timed * 5 < said.all ? 'AI는 언제 가야 하는지 거의 말하지 않아요' : 'AI가 쓴 문장을 세어 봤어요'}</h2>
-          <p className="fact">
-            AI들의 답 {said.answers.toLocaleString('ko-KR')}개에서 서울의 놀 곳이 조용하거나 여유롭다고 쓴 문장을 <b>{said.all}개</b> 찾았어요.
-            {' '}언제 가면 되는지까지 말한 문장은 <b>{said.timed}개</b>예요. 그래서 빠진 시각과 순서를 여기서 채워요.
-          </p>
-        </section>
-      )}
     </>
   );
 }

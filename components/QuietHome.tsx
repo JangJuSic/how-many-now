@@ -6,6 +6,7 @@ import { getSaid } from '../lib/said.ts';
 import { PLACES } from '../lib/places.ts';
 import { nearbyFun, shortName, slugOf } from '../lib/search.ts';
 import { getMap } from '../lib/seoul.ts';
+import { Meetings } from './Meetings.tsx';
 import { Quiet } from './Quiet.tsx';
 import type { Scene } from './Stage.tsx';
 
@@ -13,7 +14,7 @@ import type { Scene } from './Stage.tsx';
 const peakOf = (crowd: Crowd) =>
   crowd.forecast.reduce<{ max: number; level: Crowd['level']; at: number | null }>((a, f) => (f.max > a.max ? f : a), { ...crowd, at: null });
 
-export async function QuietHome() {
+export async function QuietHome({ home }: { home?: boolean }) {
   const [found, spots] = await Promise.all([getSaid(), getMap()]);
   const crowds: Record<string, Crowd> = Object.fromEntries(spots.map((s) => [s.slug, s.crowd]));
   const scenes = (found?.said ?? [])
@@ -37,6 +38,8 @@ export async function QuietHome() {
       peakOf(b.crowd).max / b.crowd.max - peakOf(a.crowd).max / a.crowd.max,
     );
 
+  // 첫 화면에서는 아래의 순서 상자가 못 불러온 까닭을 알린다.
+  if (!scenes.length && home) return null;
   if (!scenes.length) {
     return (
       <section className="wrap list">
@@ -62,8 +65,9 @@ export async function QuietHome() {
 
   return (
     <>
-      <Quiet scenes={scenes} crowds={crowds} news={news} worst={worst} headline={
-        <h2>AI가 조용하다던 {known}곳 중 {worst === null ? '지금' : `${hour(worst)}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</h2>
+      {home && <Meetings crowds={crowds} now={Date.now()} />}
+      <Quiet home={home} scenes={scenes} crowds={crowds} news={news} worst={worst} headline={
+        <h2>{home ? '' : 'AI가 조용하다던 '}{known}곳 중 {worst === null ? '지금' : `${hour(worst)}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</h2>
       } />
       <details className="wrap fold">
         <summary>이렇게 셌어요</summary>

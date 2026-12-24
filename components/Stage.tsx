@@ -107,7 +107,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
       <header>
         <h2>{scene.name}{scene.name !== scene.area && <small> {scene.area} 일대의 사람 수</small>}</h2>
         <p className="answer">
-          “<Said scene={scene} />” <span>{scene.ai}의 답, <a href={scene.questionUrl}>GenRank.com 원문</a> <span className="wk">({scene.week})</span></span>
+          “<Said scene={scene} />” <span>AI 문장 출처: <a href={scene.questionUrl}>GenRank.com 원문</a> <span className="wk">({scene.week})</span></span>
         </p>
       </header>
       <div
@@ -198,7 +198,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
         </ul>
         <p>
           그림의 사람 하나는 {unit.toLocaleString('ko-KR')}명이에요. {scene.name !== scene.area && `${scene.name}만 따로 잰 값이 없어 ${scene.area} 일대의 사람 수예요. `}
-          붐비는 정도는 서울시가 정한 단계예요. AI가 받은 질문은 “{scene.asked}”예요.
+          붐비는 정도는 서울시가 정한 단계예요. 이 문장은 “{scene.asked}”라는 질문에 {scene.ai}가 한 답에서 가져왔어요.
         </p>
       </details>
     </article>

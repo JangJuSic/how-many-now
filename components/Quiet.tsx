@@ -9,7 +9,7 @@ const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔:
 /** 표에 먼저 보이는 줄 수 */
 const SHORT = 6;
 
-export function Quiet({ scenes, crowds, news, worst, headline }: { scenes: Scene[]; crowds: Record<string, Crowd>; news: string; /** 가장 많은 곳이 붐비는 시각 */ worst: number | null; headline: ReactNode }) {
+export function Quiet({ scenes, crowds, news, worst, headline, home }: { scenes: Scene[]; crowds: Record<string, Crowd>; news: string; /** 가장 많은 곳이 붐비는 시각 */ worst: number | null; headline: ReactNode; /** 첫 화면에서는 발견을 먼저 말하고 표를 짧게 둔다 */ home?: boolean }) {
   const [i, setI] = useState(0);
   const [all, setAll] = useState(false);
   const top = useRef<HTMLDivElement>(null);
@@ -19,20 +19,22 @@ export function Quiet({ scenes, crowds, news, worst, headline }: { scenes: Scene
   };
   // 표에는 사람 수를 재는 구역마다 한 줄만 둔다. 위의 곳 수와 같다.
   const firsts = scenes.map((s, n) => ({ s, n })).filter(({ s }, n, all) => all.findIndex((x) => x.s.slug === s.slug) === n);
+  const short = home ? 4 : SHORT;
   return (
-    <>
-      <div className="wrap" ref={top}>
+    <div className={home ? 'wrap board find' : undefined}>
+      {home && headline}
+      <div className={home ? 'scene' : 'wrap'} ref={top}>
         <Stage key={scenes[i].id} scene={scenes[i]} crowds={crowds} onNext={() => show((i + 1) % scenes.length)} />
       </div>
-      <section className="wrap list">
-        {headline}
+      <section className={home ? undefined : 'wrap list'}>
+        {!home && headline}
         <table className="places">
           <thead><tr><th scope="col">장소</th><th scope="col">지금<small>{clock(firsts[0].s.crowd.at)}</small></th><th scope="col">{worst === null ? '예측' : hour(worst)}<small>예측</small></th></tr></thead>
           <tbody>
             {firsts.map(({ s, n }, row) => {
               const then = worst === null ? undefined : crowdAt(s.crowd, worst);
               return (
-                <tr key={s.id} hidden={!all && row >= SHORT} aria-current={s.slug === scenes[i].slug || undefined}>
+                <tr key={s.id} hidden={!all && row >= short} aria-current={s.slug === scenes[i].slug || undefined}>
                   <th scope="row">
                     <button type="button" onClick={() => show(n)}>{s.name}{s.name !== s.area && <small>{s.area} 일대</small>}</button>
                     <a href={s.questionUrl}>GenRank.com 원문 <span className="wk">({s.week})</span></a>
@@ -44,10 +46,10 @@ export function Quiet({ scenes, crowds, news, worst, headline }: { scenes: Scene
             })}
           </tbody>
         </table>
-        {!all && firsts.length > SHORT && <button type="button" className="plain" onClick={() => setAll(true)}>{firsts.length}곳 모두 보기</button>}
+        {!all && firsts.length > short && <button type="button" className="plain" onClick={() => setAll(true)}>{firsts.length}곳 모두 보기</button>}
         <p className="more">장소를 누르면 위 그림이 그곳으로 바뀌어요. {news}</p>
       </section>
-    </>
+    </div>
   );
 }
 
