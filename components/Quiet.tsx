@@ -28,6 +28,7 @@ function Meetings({ crowds, now }: { crowds: Record<string, Crowd>; now: number 
                 <strong><Link href={`/place/${encodeURIComponent(m.slug)}?at=${m.at}`} prefetch={false}>{hour(m.at)}, {m.name}</Link></strong>
                 <small>
                   {!value ? '이 시각의 새 예측이 아직 없어요' : diff === 0 ? '담을 때와 예측이 같아요' : `담을 때보다 ${people(Math.abs(diff))} ${diff > 0 ? '늘었어요' : '줄었어요'}`}
+                  {value && m.level && m.level !== value.level && ` (${m.level}에서 ${value.level}${value.level === '여유' ? '로' : '으로'})`}
                 </small>
               </span>
               <span className="num">{value && <>{about(value)}<small>{value.level}</small></>}

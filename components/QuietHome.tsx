@@ -79,7 +79,7 @@ export async function QuietHome({ who }: { who: Who }) {
       <section className="wrap list" id="how">
         <h2>이렇게 셌어요</h2>
         <p className="more">
-          조용한지는 소리를 재지 않고 사람 수로만 봐요. 서울시가 정한 네 단계 중 ‘여유’일 때 AI 말과 맞는다고 하고, ‘약간 붐빔’부터 붐비는 곳으로 셌어요.
+          조용한지는 소리를 재지 않고 사람 수로만 봐요. 서울시가 정한 네 단계 중 ‘여유’일 때 AI 말과 맞는다고 하고, ‘약간 붐빔’부터 붐비는 곳으로 셌어요. 단계는 서울시가 알려준 그대로 써요. 사람 수가 비슷해도 장소에 따라 단계가 달라요. 위의 곳 수는 고른 외출에 맞는 질문만 세고, 열 때마다 새로 세요.
           문장은 AI가 쓴 그대로이고, 출처는 GenRank.com이에요 ({weekName(found!.weeks.at(-1)!)}부터 {weekName(found!.weeks[0])}까지 측정).
         </p>
       </section>

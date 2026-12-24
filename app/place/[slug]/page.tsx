@@ -37,8 +37,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const name = shortName(place);
   const at = planAt((await searchParams).at);
   const title = at ? `${hour(at)}에 ${name}에서 만나요` : `${name} 지금 사람 많아요? 현재 인원과 미세먼지`;
+  // 약속 링크의 미리보기에는 AI의 말과 그 시각의 사람을 그린 그림을 쓴다. AI가 말하지 않은 곳은 기본 그림이 나온다.
+  const card = at && (await getSaid())?.said.some((s) => s.place === place.name) ? `/card/${encodeURIComponent(slugOf(place))}?at=${at}` : undefined;
   const description = `${name}에 지금 대략 몇 명 있는지, 언제 덜 붐비는지, 초미세먼지는 어떤지 서울시 실시간 자료로 알려드려요.`;
-  return { title, description, alternates: { canonical: hrefOf(place) }, openGraph: { title, description, url: hrefOf(place) } };
+  return { title, description, alternates: { canonical: hrefOf(place) }, openGraph: { title, description, url: hrefOf(place), ...(card && { images: [{ url: card, width: 1080, height: 1080 }] }) } };
 }
 
 const WHY: Record<Exclude<LiveResult, { ok: true }>['reason'], string> = {

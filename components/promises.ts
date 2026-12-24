@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 /** 담아 둔 약속. 이 기기의 브라우저에만 남는다. */
-export type Meeting = { slug: string; name: string; at: number; /** 담을 때 본 예측 */ seen: number };
+export type Meeting = { slug: string; name: string; at: number; /** 담을 때 본 예측 */ seen: number; /** 담을 때의 단계 */ level?: string };
 
 const KEY = 'meetings';
 const listeners = new Set<() => void>();

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { about, clock, crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { calmAt, calmerNear, claimIn, figures, type Near, nextCalm, SLOTS_AT, standing, stepsOf, unitFor } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
+import { Picture } from './Picture.tsx';
 import { Said } from './Said.tsx';
 import { Share } from './Share.tsx';
 import { mapUrl } from './Why.tsx';
@@ -29,7 +30,6 @@ export type Scene = {
 };
 
 const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔: 'l3' } as const;
-const PLAIN = { 여유: '여유로워요', 보통: '보통이에요', '약간 붐빔': '조금 붐벼요', 붐빔: '많이 붐벼요' } as const;
 
 type Air = { dust?: { label: string; value: number; at: string }; temp?: number };
 
@@ -127,10 +127,10 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
       <div className="result" aria-live="polite">
         <p className="when">
           <span className={at === null ? 'tag' : 'tag guess'}>{at === null ? `${clock(crowd.at)}에 잰 값` : `${hour(at)} 예측`}</span>
-          <small>그림 하나가 {unit.toLocaleString('ko-KR')}명</small>
+          <small>사람 하나가 {unit.toLocaleString('ko-KR')}명</small>
         </p>
         <p className="verdict">{place} <span>{about(value)}</span></p>
-        <p className="basis"><b>{PLAIN[value.level]}.</b> {calm ? 'AI 말처럼 한적한 때예요.' : levelRank(value.level) >= 2 ? 'AI가 말한 느낌과 다를 수 있어요.' : 'AI 말만큼 한적하지는 않을 수 있어요.'}</p>
+        <p className="basis"><b>서울시 단계로 ‘{value.level}’.</b> {calm ? 'AI 말처럼 한적한 때예요.' : levelRank(value.level) >= 2 ? 'AI가 말한 느낌과 다를 수 있어요.' : 'AI 말만큼 한적하지는 않을 수 있어요.'}</p>
         {air?.dust && <p className="air">지금 초미세먼지 {air.dust.label} {air.dust.value}{air.temp !== undefined && `, ${air.temp}도`} <small>{air.dust.at} 기준</small></p>}
       </div>
 
@@ -170,7 +170,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
           <p>
             {at === null ? '지금' : `${hour(at)}엔`} 여기가 덜 붐벼요
             <strong><Link href={`/place/${encodeURIComponent(instead.slug)}`} prefetch={false}>{instead.name}</Link> <span>{about(instead.value)}</span></strong>
-            <small>{PLAIN[instead.value.level]}. {instead.value.max >= value.max && '사람 수가 비슷해도 서울시 단계가 낮은 곳이에요. '}직선으로 {instead.km < 1 ? `${Math.round(instead.km * 10) * 100}m` : `${Number(instead.km.toFixed(1))}km`}</small>
+            <small>서울시 단계로 ‘{instead.value.level}’, 지금 고른 곳은 ‘{value.level}’. 직선으로 {instead.km < 1 ? `${Math.round(instead.km * 10) * 100}m` : `${Number(instead.km.toFixed(1))}km`}</small>
           </p>
           <Share
             path={`/place/${encodeURIComponent(instead.slug)}${query}`}
@@ -184,13 +184,14 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
         {at !== null && (
           <a
             href={`/alarm/${encodeURIComponent(scene.slug)}?at=${at}`} download="plan.ics"
-            onClick={() => { if (!meetings.has(scene.slug, at)) meetings.toggle({ slug: scene.slug, name: scene.name, at, seen: value.min || value.max }); }}
+            onClick={() => { if (!meetings.has(scene.slug, at)) meetings.toggle({ slug: scene.slug, name: scene.name, at, seen: value.min || value.max, level: value.level }); }}
           >
             {meetings.has(scene.slug, at) ? '담았어요' : '1시간 전 알림 받기'}
           </a>
         )}
+        <Picture src={`/card/${encodeURIComponent(scene.slug)}?word=${encodeURIComponent(claimIn(scene.text, scene.word))}${at === null ? '' : `&at=${at}`}`} />
         <button type="button" onClick={onNext}>다른 문장 보기</button>
-        <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨, 먼지, 나이대</Link>
+        <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨와 먼지</Link>
       </div>
       <p className="source">
         “{scene.asked}”에 한 답이에요. <a href={scene.questionUrl}>GenRank.com 질문</a>

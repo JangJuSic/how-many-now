@@ -36,6 +36,7 @@ export function Check({ crowds, slugs }: { crowds: Record<string, Crowd>; slugs:
         {found.length > 0 && (
           <>
             <h2>서울 {found.length}곳을 찾았어요</h2>
+            <p className="more">서울시가 사람 수를 재지 않는 곳은 여기에 나오지 않아요.</p>
             {best && (
               <>
                 <p className="fact">이 중에서는 <b>{best.name}</b>{/[가-힣]$/.test(best.name) && (best.name.charCodeAt(best.name.length - 1) - 0xac00) % 28 ? '이' : '가'} {best.at === null ? '지금' : hour(best.at)} 여유로워요. {about(best.value)}{best.at !== null && '으로 예측해요'}.</p>

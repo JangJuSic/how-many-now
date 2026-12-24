@@ -11,9 +11,16 @@ const DOTS: [number, number, number, string][] = [
   [1110, 60, 44, '#fde8d8'], [925, 200, 56, '#fde8d8'],
 ];
 
-export async function ogImage(top: string, bottom: string) {
+export async function fonts() {
   const font = (file: string) => readFile(join(process.cwd(), 'assets', file));
   const [korean, latin] = await Promise.all([font('gothic-a1-korean-900-normal.woff'), font('gothic-a1-latin-900-normal.woff')]);
+  return [
+    { name: 'Latin', data: latin, weight: 900 as const },
+    { name: 'Korean', data: korean, weight: 900 as const },
+  ];
+}
+
+export async function ogImage(top: string, bottom: string) {
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', background: '#fff', color: '#15181a', position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: 72, fontFamily: 'Latin, Korean', fontWeight: 900, wordBreak: 'keep-all' }}>
@@ -29,10 +36,7 @@ export async function ogImage(top: string, bottom: string) {
     ),
     {
       ...OG_SIZE,
-      fonts: [
-        { name: 'Latin', data: latin, weight: 900 },
-        { name: 'Korean', data: korean, weight: 900 },
-      ],
+      fonts: await fonts(),
     },
   );
 }
