@@ -6,7 +6,6 @@ import { getSaid } from '../lib/said.ts';
 import { PLACES } from '../lib/places.ts';
 import { nearbyFun, shortName, slugOf } from '../lib/search.ts';
 import { getMap } from '../lib/seoul.ts';
-import { askedBy, askedFirst, type Who } from '../lib/who.ts';
 import { Quiet } from './Quiet.tsx';
 import type { Scene } from './Stage.tsx';
 
@@ -14,11 +13,10 @@ import type { Scene } from './Stage.tsx';
 const peakOf = (crowd: Crowd) =>
   crowd.forecast.reduce<{ max: number; level: Crowd['level']; at: number | null }>((a, f) => (f.max > a.max ? f : a), { ...crowd, at: null });
 
-export async function QuietHome({ who }: { who: Who }) {
+export async function QuietHome() {
   const [found, spots] = await Promise.all([getSaid(), getMap()]);
   const crowds: Record<string, Crowd> = Object.fromEntries(spots.map((s) => [s.slug, s.crowd]));
   const scenes = (found?.said ?? [])
-    .filter((s) => askedBy(who, s.asked))
     .flatMap((s, i) => {
       const place = PLACES.find((p) => p.name === s.place)!;
       const crowd = crowds[slugOf(place)];
@@ -26,16 +24,15 @@ export async function QuietHome({ who }: { who: Who }) {
       const area = shortName(place);
       return [{
         id: `${i}`, slug: slugOf(place), name: s.spot ?? area, area, text: s.text, word: s.word, ai: s.ai,
-        first: askedFirst(who, s.asked), will: isBusy(peakOf(crowd).level), asked: askedText(s.asked), week: weekName(s.week), questionUrl: questionUrl(s.asked), entityUrl: s.entity && entityUrl(s.entity), crowd,
+        will: isBusy(peakOf(crowd).level), asked: askedText(s.asked), week: weekName(s.week), questionUrl: questionUrl(s.asked), entityUrl: s.entity && entityUrl(s.entity), crowd,
         near: nearbyFun(place, 20).filter((n) => n.km <= 4 && crowds[slugOf(n.place)]).map((n) => ({ slug: slugOf(n.place), name: shortName(n.place), km: n.km })),
       }];
     })
     // 지금 붐비는 곳, 그다음 오늘 가장 붐빌 곳부터. AI 말과 가장 다른 문장이 먼저 나온다.
-    // 같은 단계면 고른 외출에 꼭 맞는 질문의 답과 짧은 문장이 먼저다.
+    // 같은 단계면 짧은 문장이 먼저다.
     .sort((a, b) =>
       levelRank(b.crowd.level) - levelRank(a.crowd.level) ||
       Number(b.will) - Number(a.will) ||
-      a.first - b.first ||
       Number(a.text.length > 70) - Number(b.text.length > 70) ||
       peakOf(b.crowd).max / b.crowd.max - peakOf(a.crowd).max / a.crowd.max,
     );
@@ -71,7 +68,7 @@ export async function QuietHome({ who }: { who: Who }) {
       <details className="wrap fold">
         <summary>이렇게 셌어요</summary>
         <p>
-          조용한지는 소리를 재지 않고 사람 수로만 봐요. 서울시가 정한 네 단계 중 ‘여유’인 곳만 여유로운 곳으로 셌고, ‘보통’은 세지 않았어요. 사람 수가 비슷해도 장소에 따라 단계가 달라요. 곳 수는 고른 외출에 맞는 질문만 세고, 열 때마다 새로 세요.
+          조용한지는 소리를 재지 않고 사람 수로만 봐요. 서울시가 정한 네 단계 중 ‘여유’인 곳만 여유로운 곳으로 셌고, ‘보통’은 세지 않았어요. 사람 수가 비슷해도 장소에 따라 단계가 달라요. 곳 수는 열 때마다 새로 세요.
           문장은 AI가 쓴 그대로이고, 출처는 GenRank.com이에요 ({weekName(found!.weeks.at(-1)!)}부터 {weekName(found!.weeks[0])}까지 측정).
         </p>
       </details>

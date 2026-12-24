@@ -1,4 +1,4 @@
-import { clock } from '../../../lib/crowd.ts';
+import { airOf } from '../../../lib/air.ts';
 import { placeBySlug } from '../../../lib/search.ts';
 import { getLive } from '../../../lib/seoul.ts';
 
@@ -12,11 +12,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   }
   const place = placeBySlug(slug);
   if (!place) return Response.json({}, { status: 404 });
-  const result = await getLive(place);
-  if (!result.ok) return Response.json({});
-  const { dust, weather } = result.live;
-  return Response.json({
-    dust: dust && { label: dust.label, value: dust.value, at: clock(dust.at) },
-    temp: weather?.temp,
-  });
+  return Response.json(airOf(await getLive(place)));
 }

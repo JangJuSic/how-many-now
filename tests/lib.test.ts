@@ -9,9 +9,8 @@ import { busyByHour, mentioned, missedByAi } from '../lib/findings.ts';
 import type { Crowd, Level } from '../lib/crowd.ts';
 import { PLACES } from '../lib/places.ts';
 import { quietQuotes } from '../lib/quotes.ts';
-import { ASKED, collect, readWeek } from '../lib/answers.ts';
+import { collect, readWeek } from '../lib/answers.ts';
 import { alarmFile } from '../lib/alarm.ts';
-import { askedBy } from '../lib/who.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
@@ -189,12 +188,6 @@ test('붐빌 때는 같은 시각에 더 한적한 가까운 곳 하나를 고�
   // 단계가 낮아도 사람 수가 더 적지 않으면 권하지 않는다.
   assert.equal(calmerNear(near, crowds, at, { ...here, max: 200 }), undefined);
   assert.equal(claimIn('길은 “조용하고, 차분한” 곳', '조용'), '조용하고');
-});
-
-test('데이트와 가족 외출은 서로 다른 질문을 보고, 모든 질문이 어느 한쪽에는 들어간다', () => {
-  for (const q of ASKED) assert.ok(askedBy('date', q.slug) || askedBy('family', q.slug), q.slug);
-  assert.ok(askedBy('date', 'travel-attractions-best-general-4') && !askedBy('family', 'travel-attractions-best-general-4'));
-  assert.ok(askedBy('family', 'attractions-families-ko') && !askedBy('date', 'attractions-families-ko'));
 });
 
 test('약속 알림은 1시간 전에 울리고, 열면 그 시각의 화면으로 간다', () => {

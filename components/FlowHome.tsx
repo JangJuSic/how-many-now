@@ -1,24 +1,23 @@
-import { allStops, getOuting, stopByKey } from '../lib/outing.ts';
+import { allStops, getAir, getOuting, stopByKey } from '../lib/outing.ts';
 import type { Stop } from '../lib/flow.ts';
-import type { Who } from '../lib/who.ts';
 import { Answers, Flow } from './Flow.tsx';
 import { Meetings } from './Meetings.tsx';
 
 /** AI 답을 못 받았을 때 예시로 넣는 곳 */
 const EXAMPLE = ['경복궁', '서촌', '익선동'];
 
-export async function FlowHome({ who }: { who: Who }) {
-  const { answers, crowds, hours, times, said } = await getOuting(who);
+export async function FlowHome() {
+  const { answers, crowds, hours, times, said } = await getOuting();
   const example = EXAMPLE.map(stopByKey).filter((s): s is Stop => !!s && !!crowds[s.slug]);
   if (hours.length < 3 || (!answers.length && example.length < 2)) {
     return (
       <section className="wrap list">
         <h2>지금은 사람 수를 못 불러왔어요</h2>
-        <p>서울시 자료가 잠깐 안 와요. 조금 뒤에 <a href={`/${who}`}>다시 열어</a> 주세요. 짐작한 숫자는 보여드리지 않아요.</p>
+        <p>서울시 자료가 잠깐 안 와요. 조금 뒤에 <a href="/">다시 열어</a> 주세요. 짐작한 숫자는 보여드리지 않아요.</p>
       </section>
     );
   }
-  const props = { times, hours, crowds, places: allStops(crowds), now: Date.now() };
+  const props = { times, hours, crowds, places: allStops(crowds), air: await getAir(answers[0]?.stops ?? example), now: Date.now() };
   return (
     <>
       <Meetings crowds={crowds} now={props.now} />

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Air } from '../lib/air.ts';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { calmAt, calmerNear, claimIn, figures, type Near, nextCalm, SLOTS_AT, standing, stepsOf, unitFor } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
@@ -30,8 +31,6 @@ export type Scene = {
 };
 
 const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔: 'l3' } as const;
-
-type Air = { dust?: { label: string; value: number; at: string }; temp?: number };
 
 const when = (at: number | null) => (at === null ? '지금' : hour(at));
 

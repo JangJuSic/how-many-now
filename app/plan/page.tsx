@@ -4,7 +4,7 @@ import { Flow } from '../../components/Flow.tsx';
 import { Foot } from '../../components/Foot.tsx';
 import { hour } from '../../lib/crowd.ts';
 import { hoursOf, planQuery, readPlan, type Stop } from '../../lib/flow.ts';
-import { allStops, getCrowds, stopByKey } from '../../lib/outing.ts';
+import { allStops, getAir, getCrowds, stopByKey } from '../../lib/outing.ts';
 import { SITE_NAME } from '../../lib/site.ts';
 
 export const dynamic = 'force-dynamic';
@@ -32,6 +32,7 @@ export default async function PlanPage({ searchParams }: Props) {
   const plan = await find(searchParams);
   const mine = (await searchParams).from === 'mine';
   const crowds = plan ? await getCrowds() : {};
+  const air = plan ? await getAir(plan.stops) : {};
   const known = !!plan && plan.stops.some((s) => crowds[s.slug]);
   const hours = plan ? [...new Set([...hoursOf(plan.stops.flatMap((s) => crowds[s.slug] ?? [])), ...plan.times])].sort((a, b) => a - b) : [];
   return (
@@ -42,7 +43,7 @@ export default async function PlanPage({ searchParams }: Props) {
         <p>{plan && mine ? '붙여 넣은 답에 나온 순서예요. 시각과 갈 곳은 바꿀 수 있어요.' : plan ? '받은 순서예요. 사람 수는 지금 새로 받은 예측이에요.' : '날짜가 지났거나 주소가 잘렸어요. 새로 골라 보세요.'}</p>
       </header>
       <main>
-        {plan && known && <div className="wrap board"><Flow stops={plan.stops} times={plan.times} hours={hours} crowds={crowds} places={allStops(crowds)} now={Date.now()} /></div>}
+        {plan && known && <div className="wrap board"><Flow stops={plan.stops} times={plan.times} hours={hours} crowds={crowds} places={allStops(crowds)} air={air} now={Date.now()} /></div>}
         {plan && !known && (
           <section className="wrap list">
             <h2>지금은 사람 수를 못 불러왔어요</h2>

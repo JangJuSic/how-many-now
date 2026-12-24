@@ -2,10 +2,10 @@ import { quietQuotes, saysWhen, type Quote } from './quotes.ts';
 
 /** 조용하다는 말을 찾아보는 GenRank 질문. 서울의 놀 곳이 답에 나오는 것만 골랐다. */
 export const ASKED = [
-  { slug: 'places-best-general', text: '주말에 가볼 만한 곳 추천해 줘' },
-  { slug: 'places-best-general-2', text: '요즘 사람들이 많이 가는 핫플 어디야?' },
   { slug: 'travel-attractions-best-general-4', text: '데이트하기 좋은 명소 추천해 줘' },
   { slug: 'attractions-families-ko', text: '가족이 가기 좋은 명소는?' },
+  { slug: 'places-best-general', text: '주말에 가볼 만한 곳 추천해 줘' },
+  { slug: 'places-best-general-2', text: '요즘 사람들이 많이 가는 핫플 어디야?' },
   { slug: 'travel-attractions-best-general-2', text: '비 오는 날 가기 좋은 실내 명소 추천해 줘' },
   { slug: 'travel-attractions-best-general-3', text: '야경 예쁜 명소 어디야?' },
   { slug: 'travel-attractions-best-general', text: '국내 관광 명소 추천해 줘' },

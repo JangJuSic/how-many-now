@@ -425,3 +425,7 @@ select {
 }
 .order { font-size: 16px; font-weight: 700; }
 .order a { display: inline-block; padding: 8px 0; text-underline-offset: 4px; }
+.stops .dust { color: var(--ink); }
+.stops .dust b { font-weight: 900; }
+.stops li { padding-block: 7px; }
+.note { padding: 9px 0 0; font-size: 13px; color: var(--soft); }

@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // 데이트와 가족 외출을 한 화면으로 합쳤다. 이미 보낸 주소도 열리게 한다.
+  redirects: async () => ['/date', '/family'].map((source) => ({ source, destination: '/', permanent: true })),
   outputFileTracingIncludes: { '/**': ['./assets/*.woff', './data/history.json'] },
 };
 

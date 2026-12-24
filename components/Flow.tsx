@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import type { Air } from '../lib/air.ts';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { band, bestOrder, betterStart, compare, countLevels, firstChange, kmBetween, planQuery, route, sayLevels, valuesOf, type Crowds, type Stop, type Value } from '../lib/flow.ts';
 import type { Answer } from '../lib/outing.ts';
@@ -64,17 +65,31 @@ type Props = {
   places: Stop[];
   /** 이 순서가 나온 AI 답. 받은 계획이면 없다. */
   answer?: Answer;
+  /** 서버가 먼저 받아 둔 먼지 값 */
+  air: Record<string, Air>;
   now: number;
 };
 
-export function Flow({ stops: given, times: givenTimes, hours, crowds, places, answer, now }: Props) {
+export function Flow({ stops: given, times: givenTimes, hours, crowds, places, answer, air: givenAir, now }: Props) {
   const [stops, setStops] = useState(given);
   const [order, setOrder] = useState(() => given.map((_, i) => i));
   const [times, setTimes] = useState(givenTimes);
+  const [air, setAir] = useState(givenAir);
   const meetings = useMeetings();
   const chart = useRef<SVGSVGElement>(null);
   const drag = useRef<number | undefined>(undefined);
   const help = useId();
+
+  // 먼지는 장소를 바꿀 때마다 새로 받는다. 못 받으면 모른다고 적는다.
+  const missing = stops.map((s) => s.slug).filter((slug) => !air[slug]).join(',');
+  useEffect(() => {
+    if (!missing) return;
+    let gone = false;
+    for (const slug of missing.split(','))
+      fetch(`/air/${encodeURIComponent(slug)}`).then((r) => r.json()).catch(() => ({})).then((a: Air) => { if (!gone) setAir((old) => ({ ...old, [slug]: a })); });
+    return () => { gone = true; };
+  }, [missing]);
+  const dustTimes = [...new Set(stops.flatMap((s) => air[s.slug]?.dust?.at ?? []))];
 
   const wide = (W - LEFT) / stops.length;
   const xOf = (col: number) => LEFT + wide * (col + 0.5);
@@ -202,12 +217,14 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
                   </select>
                   </span>
                   {i > 0 && <small>앞 장소에서 직선으로 {distance(kmBetween(stops[order[i - 1]], stops[s]))}</small>}
+                  <small className="dust">지금 초미세먼지 {!air[stops[s].slug] ? '불러오는 중' : air[stops[s].slug].dust ? <><b>{air[stops[s].slug].dust!.label}</b> {air[stops[s].slug].dust!.value}</> : '모름'}</small>
                 </span>
                 <span className={`level ${v ? LEVEL_CLASS[v.level] : ''}`}>{v ? <><b>{v.level}</b><small>{about(v)}</small></> : <b>{times[i] < now ? '지난 시각' : '모름'}</b>}</span>
               </li>
             );
           })}
         </ol>
+        {dustTimes.length > 0 && <p className="note">사람 수는 고른 시각의 예측이고, 초미세먼지는 {dustTimes.join(', ')}에 잰 지금 값(㎍/㎥)이에요.</p>}
         {later && laterChange && laterChange.level.includes('붐빔') && (
           <button type="button" className="plain later" onClick={() => { setOrder(later.order); setTimes(later.times); }}>
             {Math.abs(hours[hours.indexOf(times[0]) + later.shift] - times[0]) / 3600e3}시간 {later.shift < 0 ? '일찍' : '늦게'} 나서면 {laterChange.level}이 {laterChange.from}곳에서 {laterChange.to}곳으로 줄어요
@@ -229,7 +246,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
           <ul>
             <li><Picture src={`/plan/card?${plan}`} /></li>
             {order.map((s) => (
-              <li key={stops[s].key}><Link href={`/place/${encodeURIComponent(stops[s].slug)}`} prefetch={false}>{stops[s].name} 날씨와 먼지</Link><a href={mapUrl(stops[s].name)} target="_blank" rel="noreferrer">가는 길</a></li>
+              <li key={stops[s].key}><Link href={`/place/${encodeURIComponent(stops[s].slug)}`} prefetch={false}>{stops[s].name} 자세히</Link><a href={mapUrl(stops[s].name)} target="_blank" rel="noreferrer">가는 길</a></li>
             ))}
           </ul>
           <p>
@@ -252,7 +269,11 @@ export function Answers({ answers, ...rest }: { answers: Answer[] } & Omit<Props
       <p className="which">
         <label htmlFor="which">AI 답 고르기</label>
         <select id="which" value={id} onChange={(e) => setId(e.target.value)}>
-          {answers.map((a) => <option key={a.id} value={a.id}>{a.ai}: {a.stops.map((s) => s.name).join(', ')}</option>)}
+          {[...new Set(answers.map((a) => a.asked))].map((asked) => (
+            <optgroup key={asked} label={asked}>
+              {answers.filter((a) => a.asked === asked).map((a) => <option key={a.id} value={a.id}>{a.ai}: {a.stops.map((s) => s.name).join(', ')}</option>)}
+            </optgroup>
+          ))}
         </select>
       </p>
       <Flow key={id} {...rest} stops={answer.stops} answer={answer} />
