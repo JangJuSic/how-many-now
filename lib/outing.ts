@@ -1,10 +1,10 @@
 import 'server-only';
 import { ASKED, askedText, questionUrl, weekName, withTime } from './answers.ts';
 import { airOf, type Air } from './air.ts';
-import { bestOrder, compare, countLevels, firstTimes, hoursOf, nearestThree, valuesOf, type Crowds, type Stop } from './flow.ts';
+import { bestOrder, compare, countLevels, doorsIn, firstTimes, hoursOf, levelsIn, nearestThree, valuesOf, type Crowds, type Stop } from './flow.ts';
 import { PLACES, type Place } from './places.ts';
 import { getAnswers, getSaid } from './said.ts';
-import { exactMatch, placeBySlug, shortName, slugOf } from './search.ts';
+import { exactMatch, partOf, placeBySlug, shortName, slugOf } from './search.ts';
 import { getLive, getMap } from './seoul.ts';
 
 export type Answer = { id: string; ai: string; asked: string; week: string; url: string; /** 답에 나온 순서대로 */ stops: Stop[]; /** 같은 답에 나온 다른 곳 */ rest: Stop[] };
@@ -23,7 +23,7 @@ export function stopByKey(key: string): Stop | undefined {
   const place = placeBySlug(key);
   if (place) return stopOf(place);
   const match = exactMatch(key);
-  return match && stopOf(match.place, match.from);
+  return match && stopOf(match.place, match.from ?? partOf(match.place, key));
 }
 
 export const getCrowds = async (): Promise<Crowds> => Object.fromEntries((await getMap()).map((s) => [s.slug, s.crowd]));
@@ -52,19 +52,21 @@ export async function getOuting() {
       const named = new Map<string, Stop>();
       for (const e of a.entities) {
         const match = exactMatch(e.name);
-        if (match?.place.fun && crowds[slugOf(match.place)] && !named.has(match.place.name)) named.set(match.place.name, stopOf(match.place, match.from));
+        if (match?.place.fun && crowds[slugOf(match.place)] && !named.has(match.place.name)) named.set(match.place.name, stopOf(match.place, match.from ?? partOf(match.place, e.name)));
       }
       const stops = nearestThree([...named.values()], MOST_KM);
       if (!stops) return [];
       const before = countLevels(valuesOf(stops, crowds, stops.map((_, i) => i), times));
+      const best = bestOrder(stops, crowds, times);
       return [{
         id: `${w.slug} ${a.ai}`, ai: a.ai, asked: askedText(w.slug), week: weekName(w.week), url: questionUrl(w.slug),
         stops, rest: [...named.values()].filter((s) => !stops.includes(s)),
-        first: ASKED.findIndex((q) => q.slug === w.slug), gain: bestOrder(stops, crowds, times).counts.map((n, i) => n - before[i]),
+        first: ASKED.findIndex((q) => q.slug === w.slug), gain: levelsIn(best.counts).map((n, i) => n - before[i]), shut: doorsIn(best.counts),
       }];
     })
+    // 어떤 순서로도 문 닫은 때에 걸리는 답은 뒤로 보낸다.
     // 순서를 바꾸면 붐비는 곳이 많이 줄어드는 답이 먼저고, 똑같이 줄면 질문 목록에서 앞에 있는 답이 먼저다.
-    .sort((x, y) => compare(x.gain, y.gain) || x.first - y.first);
-  const answers: Answer[] = all.map(({ first: _f, gain: _g, ...answer }) => answer);
+    .sort((x, y) => compare(x.shut, y.shut) || compare(x.gain, y.gain) || x.first - y.first);
+  const answers: Answer[] = all.map(({ first: _f, gain: _g, shut: _s, ...answer }) => answer);
   return { answers, crowds, hours, times, said: found && { answers: found.answers, all: found.said.length, timed: withTime(found.said) } };
 }

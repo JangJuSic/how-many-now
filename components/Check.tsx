@@ -6,6 +6,7 @@ import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { placesIn, quietQuotes } from '../lib/quotes.ts';
 import { calmHours } from '../lib/calm.ts';
 import { firstTimes, hoursOf, nearestThree } from '../lib/flow.ts';
+import { partOf } from '../lib/search.ts';
 import { Said } from './Said.tsx';
 import { nextCalm, stepsOf } from '../lib/stage.ts';
 import { Share } from './Share.tsx';
@@ -22,7 +23,7 @@ export function Check({ crowds, slugs }: { crowds: Record<string, Crowd>; slugs:
     .flatMap(({ text: name, place }) => {
       const slug = slugs[place.name];
       const crowd = crowds[slug];
-      const step = crowd ? nextCalm(crowd, -1) : -1;
+      const step = crowd ? nextCalm(crowd, -1, name) : -1;
       return step < 0 ? [] : [{ name, slug, step, at: stepsOf(crowd)[step], value: crowdAt(crowd, stepsOf(crowd)[step])! }];
     })
     .sort((a, b) => a.step - b.step)
@@ -32,7 +33,7 @@ export function Check({ crowds, slugs }: { crowds: Record<string, Crowd>; slugs:
     [...found]
       .sort((a, b) => text.indexOf(a.text) - text.indexOf(b.text))
       .filter((f) => crowds[slugs[f.place.name]])
-      .map((f) => ({ slug: slugs[f.place.name], name: f.text, lat: f.place.lat, lng: f.place.lng, key: f.spot ?? slugs[f.place.name] })),
+      .map((f) => ({ slug: slugs[f.place.name], name: f.text, lat: f.place.lat, lng: f.place.lng, key: f.spot ?? partOf(f.place, f.text) ?? slugs[f.place.name] })),
     12,
   );
   const times = firstTimes(hoursOf(Object.values(crowds)), 14, 3);
@@ -75,7 +76,7 @@ export function Check({ crowds, slugs }: { crowds: Record<string, Crowd>; slugs:
                       <span>
                         <strong>{name}</strong>
                         {quote && <q><Said scene={quote} /></q>}
-                        {crowd && <small>{calmHours(crowd)}</small>}
+                        {crowd && <small>{calmHours(crowd, name)}</small>}
                       </span>
                       <span className="num">{crowd ? <>{about(crowd)}<small>{crowd.level}, {clock(crowd.at)}</small></> : '지금은 몇 명인지 몰라요'}</span>
                     </Link>

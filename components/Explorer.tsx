@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { about, clock, crowdAt, hour, levelRank, LEVELS, type Crowd, type Level } from '../lib/crowd.ts';
+import { doorsAt } from '../lib/doors.ts';
 import { HAN_RIVER, MAP, radius, SEOUL } from '../lib/map.ts';
 import { Findings } from './Findings.tsx';
 import { useSaved } from './saved.ts';
@@ -62,13 +63,14 @@ export function Explorer({ dots, themes, unnamed, start, now }: Props) {
     }
     return map;
   }, [theme, themes]);
+  const nameOf = (d: Dot) => picks.get(d.slug)?.name ?? d.name;
   // 목록은 AI가 추천한 곳만. 추천을 못 불러왔을 때는 전체를 보여준다.
   const listed = reasons.size ? active.filter((d) => reasons.has(d.slug)) : active;
-  const calm = [...listed].sort((a, b) => levelRank(a.value.level) - levelRank(b.value.level) || a.value.max - b.value.max);
+  const shutNow = (d: Dot) => doorsAt(nameOf(d), at ?? d.crowd.at).state === 'closed';
+  const calm = [...listed].sort((a, b) => Number(shutNow(a)) - Number(shutNow(b)) || levelRank(a.value.level) - levelRank(b.value.level) || a.value.max - b.value.max);
   const order = busy ? [...calm].reverse() : calm;
   const top = [...active].sort((a, b) => b.value.max - a.value.max)[0];
   const pick = shown.find((d) => d.slug === picked);
-  const nameOf = (d: Dot) => picks.get(d.slug)?.name ?? d.name;
   const mine = shown.filter((d) => saved.has(d.slug));
 
   // 이름표는 고른 곳과 목록에 나온 곳만, 서로 겹치지 않게 붙인다.
@@ -217,6 +219,7 @@ export function Explorer({ dots, themes, unnamed, start, now }: Props) {
                 <span>
                   <strong>{nameOf(d)}</strong>
                   {nameOf(d) !== d.name && <small>{d.name} 일대 값이에요</small>}
+                  {shutNow(d) && <small>이때는 문을 닫아요</small>}
                 </span>
                 <span className="num">{about(d.value)}<small>{d.value.level}</small></span>
               </Link>

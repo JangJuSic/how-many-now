@@ -21,8 +21,11 @@ export type Live = Crowd & {
   ages?: { label: string; rate: number }[];
   /** 그 동네에 살지 않는 사람의 비율(%) */
   visitors?: number;
+  /** 초미세먼지(PM2.5) */
   dust?: { label: string; value: number; at: number };
-  weather?: { temp: number; rain?: string; sunset?: string };
+  /** 미세먼지(PM10) */
+  coarse?: { label: string; value: number; at: number };
+  weather?: { temp: number; at: number; /** 지금 내리는 것. 안 오면 "없음" */ now?: string; rain?: string; sunset?: string };
   events: Event[];
 };
 
@@ -89,10 +92,15 @@ export function parseLive(body: any, name: string, now: number): LiveResult {
   const rates = AGES.map((label, i) => ({ label, rate: decimal(p[`PPLTN_RATE_${i * 10}`]) }));
   const visitors = decimal(p.NON_RESNT_PPLTN_RATE);
   const w = city.WEATHER_STTS?.[0];
-  const value = count(w?.PM25);
   const weatherAt = kst(w?.WEATHER_TIME);
   const fresh = now - weatherAt < 3 * 60 * 60 * 1000;
   const temp = decimal(w?.TEMP);
+  const dust = (label: unknown, text: unknown) => {
+    const value = count(text);
+    return fresh && typeof label === 'string' && ['좋음', '보통', '나쁨', '매우 나쁨', '매우나쁨'].includes(label) && !Number.isNaN(value)
+      ? { label: label.replace('매우나쁨', '매우 나쁨'), value, at: weatherAt }
+      : undefined;
+  };
 
   return {
     ok: true,
@@ -101,13 +109,11 @@ export function parseLive(body: any, name: string, now: number): LiveResult {
       replaced: p.REPLACE_YN === 'Y',
       ages: rates.some((r) => Number.isNaN(r.rate)) ? undefined : rates,
       visitors: Number.isNaN(visitors) ? undefined : visitors,
-      dust:
-        fresh && ['좋음', '보통', '나쁨', '매우 나쁨', '매우나쁨'].includes(w?.PM25_INDEX) && !Number.isNaN(value)
-          ? { label: w.PM25_INDEX as string, value, at: weatherAt }
-          : undefined,
+      dust: dust(w?.PM25_INDEX, w?.PM25),
+      coarse: dust(w?.PM10_INDEX, w?.PM10),
       weather:
         fresh && !Number.isNaN(temp)
-          ? { temp, rain: w.PCP_MSG || undefined, sunset: /^\d{2}:\d{2}$/.test(w.SUNSET) ? w.SUNSET : undefined }
+          ? { temp, at: weatherAt, now: typeof w.PRECPT_TYPE === 'string' && w.PRECPT_TYPE.trim() ? w.PRECPT_TYPE.trim() : undefined, rain: w.PCP_MSG || undefined, sunset: /^\d{2}:\d{2}$/.test(w.SUNSET) ? w.SUNSET : undefined }
           : undefined,
       events: parseEvents(city.EVENT_STTS, now),
     },

@@ -14,6 +14,10 @@ export const placeBySlug = (slug: string) => PLACES.find((p) => slugOf(p) === sl
 export const shortName = (place: Place) =>
   place.name === '서울숲공원' ? '서울숲' : place.name.replace(/\(.*?\)/g, '');
 
+/** "창덕궁·종묘"처럼 두 곳을 묶은 구역에서 뒤엣것을 말했으면 그 이름. 여는 시간이 서로 다르다. */
+export const partOf = (place: Place, said: string) =>
+  place.name.split('·').slice(1).find((part) => flat(part) === flat(said.replace(/\s*\([^)]*\)/g, '')));
+
 export type Match = { place: Place; /** 구역 안의 한 곳을 찾았을 때 그 이름 */ from?: string };
 
 /** 이름이 정확히 같은 곳. 비슷한 이름을 같은 곳으로 넘겨짚지 않는다. */

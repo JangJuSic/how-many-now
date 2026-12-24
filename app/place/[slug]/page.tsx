@@ -10,6 +10,7 @@ import { questionUrl, weekName } from '../../../lib/answers.ts';
 import { getSaid } from '../../../lib/said.ts';
 import { SearchBar } from '../../../components/SearchBar.tsx';
 import { about, clock, hour, LEVEL_TEXT, levelRank, type Live, type LiveResult } from '../../../lib/crowd.ts';
+import { CHECKED, doorsAt, goodToGo, sayHours } from '../../../lib/doors.ts';
 import type { Place } from '../../../lib/places.ts';
 import { genrankUrl, getPicks } from '../../../lib/genrank.ts';
 import { QUESTIONS, weekLabel } from '../../../lib/questions.ts';
@@ -52,8 +53,8 @@ const WHY: Record<Exclude<LiveResult, { ok: true }>['reason'], string> = {
 };
 
 /** 앞으로 12시간 중 사람이 가장 적은 때. 지금보다 뚜렷하게 적을 때만 알린다. */
-function quieter(live: Live) {
-  const best = live.forecast.reduce<Live['forecast'][number] | undefined>((a, f) => (!a || f.max < a.max ? f : a), undefined);
+function quieter(live: Live, name: string) {
+  const best = live.forecast.filter((f) => goodToGo(name, f.at)).reduce<Live['forecast'][number] | undefined>((a, f) => (!a || f.max < a.max ? f : a), undefined);
   return best && best.max < live.min * 0.85 ? best : undefined;
 }
 
@@ -65,7 +66,7 @@ async function LessCrowded({ place, live }: { place: Place; live: Live }) {
   const known = all.filter((n) => n.result.ok);
   const best = known
     .map((n) => ({ ...n, live: (n.result as { live: Live }).live }))
-    .filter((n) => levelRank(n.live.level) < levelRank(live.level))
+    .filter((n) => levelRank(n.live.level) < levelRank(live.level) && goodToGo(shortName(n.place), Date.now()))
     .sort((a, b) => levelRank(a.live.level) - levelRank(b.live.level) || a.km - b.km)[0];
   if (!best) return <>{known.length ? '가까운 곳도 비슷하게 붐벼요' : '가까운 곳 값을 못 불러왔어요'}</>;
   return (
@@ -150,10 +151,11 @@ async function LiveView({ place, name, at }: { place: Place; name: string; at?: 
     );
   }
   const { live } = result;
-  const less = quieter(live);
+  const less = quieter(live, name);
   const most = live.ages?.reduce((a, b) => (b.rate > a.rate ? b : a));
   const top = Math.max(...(live.ages?.map((a) => a.rate) ?? [1]));
   const { weather } = live;
+  const doors = doorsAt(name, Date.now());
   return (
     <>
       <section className="hero">
@@ -161,6 +163,20 @@ async function LiveView({ place, name, at }: { place: Place; name: string; at?: 
       </section>
       <div className="wrap">
         <dl className="facts">
+          {doors.state !== 'free' && (
+            <div>
+              <dt>오늘 여는 시간</dt>
+              <dd>
+                <b>{sayHours(doors)}</b>
+                {doors.note && <small>{doors.note}</small>}
+                {doors.url && <small><a href={doors.url} target="_blank" rel="noreferrer">공식 안내</a> ({CHECKED} 확인)</small>}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>미세먼지</dt>
+            <dd>{live.coarse ? <><b>{live.coarse.label} {live.coarse.value}</b><small>{clock(live.coarse.at)} 기준</small></> : '지금 값이 비어 있어요'}</dd>
+          </div>
           <div>
             <dt>초미세먼지</dt>
             <dd>
@@ -184,7 +200,7 @@ async function LiveView({ place, name, at }: { place: Place; name: string; at?: 
             <dd>
               {less ? (
                 <><b>{hour(less.at)}</b><small>{about(less)}{less.min ? '으로' : '로'} 줄 거라고 예측해요</small></>
-              ) : live.forecast.length ? '앞으로 12시간 중 지금이 적은 편이에요' : '예측 자료가 없어요'}
+              ) : live.forecast.length ? '문 연 때 중에는 뚜렷하게 줄지 않아요' : '예측 자료가 없어요'}
             </dd>
           </div>
           {live.level !== '여유' && (

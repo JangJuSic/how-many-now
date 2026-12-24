@@ -1,3 +1,4 @@
+import { goodToGo } from './doors.ts';
 import { crowdAt, levelRank, type Crowd, type Level, type Range } from './crowd.ts';
 
 export const COLS = 13;
@@ -38,14 +39,14 @@ export const standing = (level: Level, count: number) => new Set((levelRank(leve
 /** 지금과 예측 시각 */
 export const stepsOf = (crowd: Crowd): (number | null)[] => [null, ...crowd.forecast.map((f) => f.at)];
 
-/** 서울시가 "여유"라고 한 때 */
-export const calmAt = (crowd: Crowd, at: number | null) => crowdAt(crowd, at)?.level === '여유';
+/** 서울시가 "여유"라고 했고 문도 열려 있는 때 */
+export const calmAt = (crowd: Crowd, at: number | null, name: string) => crowdAt(crowd, at)?.level === '여유' && goodToGo(name, at ?? crowd.at);
 
 /** i번째 다음(없으면 처음부터)에서 가장 가까운 여유로운 때 */
-export function nextCalm(crowd: Crowd, i: number) {
+export function nextCalm(crowd: Crowd, i: number, name: string) {
   const steps = stepsOf(crowd);
-  const after = steps.findIndex((at, n) => n > i && calmAt(crowd, at));
-  return after >= 0 ? after : steps.findIndex((at) => calmAt(crowd, at));
+  const after = steps.findIndex((at, n) => n > i && calmAt(crowd, at, name));
+  return after >= 0 ? after : steps.findIndex((at) => calmAt(crowd, at, name));
 }
 
 /** 문장에서 조용하다고 말한 어절. 무대 가운데에 크게 세운다. */
@@ -59,7 +60,7 @@ export function calmerNear(near: Near[], crowds: Record<string, Crowd>, at: numb
   const found = near
     .flatMap((n) => {
       const value = crowds[n.slug] && crowdAt(crowds[n.slug], at);
-      return value && levelRank(value.level) < Math.min(2, levelRank(here.level)) && value.max < here.max ? [{ ...n, value }] : [];
+      return value && goodToGo(n.name, at ?? crowds[n.slug].at) && levelRank(value.level) < Math.min(2, levelRank(here.level)) && value.max < here.max ? [{ ...n, value }] : [];
     })
     .sort((a, b) => levelRank(a.value.level) - levelRank(b.value.level) || a.km - b.km);
   return found.at(0);

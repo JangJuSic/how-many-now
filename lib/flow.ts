@@ -1,3 +1,4 @@
+import { doorsAt, riskyAt } from './doors.ts';
 import { crowdAt, levelRank, LEVELS, type Crowd, type Level, type Range } from './crowd.ts';
 
 /** 하루에 갈 곳. 자리(열)는 고른 순서대로 두고, 가는 순서만 바꾼다. */
@@ -41,7 +42,16 @@ export const countLevels = (values: (Value | undefined)[]) => [
   ...[...LEVELS].reverse().map((l) => values.filter((v) => v?.level === l).length),
 ];
 
-/** 0보다 작으면 a가 덜 붐빈다. 붐비는 곳을 먼저 줄이고, 그다음 약간 붐비는 곳을 줄인다. */
+/** 순서 하나의 성적. 문 닫은 곳, 여는 시간을 모르는 저녁, 그다음이 붐비는 단계다. */
+export const scoreOf = (stops: Stop[], crowds: Crowds, order: number[], times: number[]) => [
+  order.filter((s, i) => doorsAt(stops[s].name, times[i]).state === 'closed').length,
+  order.filter((s, i) => riskyAt(stops[s].name, times[i])).length,
+  ...countLevels(valuesOf(stops, crowds, order, times)),
+];
+export const doorsIn = (score: number[]) => score.slice(0, 2);
+export const levelsIn = (score: number[]) => score.slice(2);
+
+/** 0보다 작으면 a가 낫다. 앞에 있는 수부터 줄인다. */
 export function compare(a: number[], b: number[]) {
   const i = a.findIndex((n, k) => n !== b[k]);
   return i < 0 ? 0 : a[i] - b[i];
@@ -50,10 +60,10 @@ export function compare(a: number[], b: number[]) {
 export const kmBetween = (a: Stop, b: Stop) => Math.hypot((a.lat - b.lat) * 111, (a.lng - b.lng) * 88);
 export const walk = (stops: Stop[], order: number[]) => order.slice(1).reduce((sum, s, i) => sum + kmBetween(stops[order[i]], stops[s]), 0);
 
-/** 모든 순서를 견줘 가장 덜 붐비는 것을 고른다. 똑같이 붐비면 덜 움직이는 순서다. */
+/** 모든 순서를 견줘, 문 닫은 때를 피하면서 가장 덜 붐비는 것을 고른다. 똑같이 붐비면 덜 움직이는 순서다. */
 export function bestOrder(stops: Stop[], crowds: Crowds, times: number[]) {
   return orders(stops.length)
-    .map((order) => ({ order, counts: countLevels(valuesOf(stops, crowds, order, times)), km: walk(stops, order) }))
+    .map((order) => ({ order, counts: scoreOf(stops, crowds, order, times), km: walk(stops, order) }))
     .sort((a, b) => compare(a.counts, b.counts) || (Math.abs(a.km - b.km) > 0.01 ? a.km - b.km : a.order.join().localeCompare(b.order.join())))[0];
 }
 
@@ -65,7 +75,7 @@ export function betterStart(stops: Stop[], crowds: Crowds, hours: number[], time
     const shift = h - from[0];
     const moved = from.map((f) => hours[f + shift]);
     if (!shift || Math.abs(shift) > 3 || moved.some((t) => t === undefined)) return [];
-    // 아직 문을 열지 않은 곳이 많은 오전 10시 전으로는 당기지 않는다.
+    // 나들이하기 이른 오전 10시 전으로는 당기지 않는다.
     if (shift < 0 && hourOf(moved[0]) < 10) return [];
     const best = bestOrder(stops, crowds, moved);
     return compare(best.counts, now) < 0 ? [{ ...best, times: moved, shift }] : [];
@@ -133,6 +143,7 @@ export function band(values: (Value | undefined)[], x: number, y: (row: number) 
     const n = (v: number) => Number(v.toFixed(1));
     return [{
       level: v.level,
+      row: i,
       d: `M${n(x - up)} ${n(top)}Q${n(x - w[i])} ${n(mid - c)} ${n(x - w[i])} ${n(mid)}Q${n(x - w[i])} ${n(mid + c)} ${n(x - down)} ${n(end)}H${n(x + down)}Q${n(x + w[i])} ${n(mid + c)} ${n(x + w[i])} ${n(mid)}Q${n(x + w[i])} ${n(mid - c)} ${n(x + up)} ${n(top)}Z`,
     }];
   });

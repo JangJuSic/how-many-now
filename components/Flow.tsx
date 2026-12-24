@@ -3,8 +3,9 @@
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Air } from '../lib/air.ts';
-import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
-import { band, bestOrder, betterStart, compare, countLevels, firstChange, kmBetween, planQuery, route, sayLevels, valuesOf, type Crowds, type Stop, type Value } from '../lib/flow.ts';
+import { about, clock, crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
+import { CHECKED, doorsAt, sayHours } from '../lib/doors.ts';
+import { band, bestOrder, betterStart, compare, doorsIn, firstChange, kmBetween, levelsIn, planQuery, route, sayLevels, scoreOf, valuesOf, type Crowds, type Stop, type Value } from '../lib/flow.ts';
 import type { Answer } from '../lib/outing.ts';
 import { Picture } from './Picture.tsx';
 import { useMeetings } from './promises.ts';
@@ -23,6 +24,7 @@ const yOf = (row: number) => TOP + row * ROW;
 
 type Point = { x: number; y: number };
 
+const withParticle = (name: string) => (/[가-힣]$/.test(name) ? `${name}${(name.charCodeAt(name.length - 1) - 0xac00) % 28 ? '이' : '가'}` : `${name}가`);
 const distance = (km: number) => (km < 1 ? `${Math.max(1, Math.round(km * 10)) * 100}m` : `${Number(km.toFixed(1))}km`);
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -52,8 +54,8 @@ function useSlide(target: Point[]) {
 }
 
 /** 순서대로 색칠한 칸. 처음 순서와 지금 순서를 나란히 견준다. */
-const Cells = ({ values }: { values: (Value | undefined)[] }) => (
-  <span className="cells">{values.map((v, i) => <i key={i} className={v && LEVEL_CLASS[v.level]} />)}</span>
+const Cells = ({ values, shut }: { values: (Value | undefined)[]; shut: boolean[] }) => (
+  <span className="cells">{values.map((v, i) => <i key={i} className={shut[i] ? 'shut' : v && LEVEL_CLASS[v.level]} />)}</span>
 );
 
 type Props = {
@@ -89,7 +91,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
       fetch(`/air/${encodeURIComponent(slug)}`).then((r) => r.json()).catch(() => ({})).then((a: Air) => { if (!gone) setAir((old) => ({ ...old, [slug]: a })); });
     return () => { gone = true; };
   }, [missing]);
-  const dustTimes = [...new Set(stops.flatMap((s) => air[s.slug]?.dust?.at ?? []))];
+  const measuredAir = [...new Set(stops.flatMap((s) => air[s.slug]?.at ?? []))];
 
   const wide = (W - LEFT) / stops.length;
   const xOf = (col: number) => LEFT + wide * (col + 0.5);
@@ -102,21 +104,32 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
   const picked = stops.map((_, i) => i);
   const values = valuesOf(stops, crowds, order, times);
   const before = valuesOf(stops, crowds, picked, times);
-  const counts = countLevels(values);
+  const shutAt = (o: number[]) => o.map((s, i) => doorsAt(stops[s].name, times[i]).state === 'closed');
+  const shut = shutAt(order);
+  const shutBefore = shutAt(picked);
+  const counts = scoreOf(stops, crowds, order, times);
+  const beforeCounts = scoreOf(stops, crowds, picked, times);
   const best = bestOrder(stops, crowds, times);
   const better = compare(best.counts, counts) < 0;
   const changed = order.some((s, i) => s !== i);
-  const change = firstChange(countLevels(before), counts);
-  const helped = !better && changed && !!change && change.to < change.from;
+  const change = firstChange(levelsIn(beforeCounts), levelsIn(counts));
+  const doors = compare(doorsIn(counts), doorsIn(beforeCounts));
+  const helped = !better && changed && !shut.includes(true) && (doors < 0 || (doors === 0 && !!change && change.to < change.from));
   const later = better ? undefined : betterStart(stops, crowds, hours, times, counts);
-  const laterChange = later && firstChange(counts, later.counts);
+  const laterChange = later && firstChange(levelsIn(counts), levelsIn(later.counts));
+  const opens = !!later && later.counts[0] < counts[0];
   const own = stops !== given;
   const plan = planQuery(stops, order, times);
   const kept = order.every((s, i) => meetings.has(stops[s].slug, times[i]));
   const measured = Math.max(...stops.map((s) => crowds[s.slug]?.at ?? 0));
 
-  const title = helped
-    ? order.every((s, i) => { const was = before[s]; const is = values[i]; return was && is && countLevels([is]).lastIndexOf(1) > countLevels([was]).lastIndexOf(1); })
+  const closed = order.flatMap((s, i) => (shut[i] ? [stops[s].name] : []));
+  const title = closed.length
+    ? <>{answer && !own && !changed ? 'AI 답의 순서로 가면' : '이 순서로 가면'}<br />{closed.length === 1 ? `${withParticle(closed[0])} 닫혀 있어요` : `${closed.length === 2 ? '두' : '세'} 곳이 닫혀 있어요`}</>
+    : helped && doors < 0
+    ? <>순서만 바꾸면<br />문 닫는 때를 피해요</>
+    : helped && change
+    ? order.every((s, i) => { const was = before[s]; const is = values[i]; return was && is && levelRank(is.level) < levelRank(was.level); })
       ? <>순서만 바꾸면<br />{stops.length === 3 ? '셋' : '둘'} 다 덜 붐벼요</>
       : <>순서만 바꾸면<br />{change.level}이 {change.from}곳에서 {change.to}곳으로</>
     : better
@@ -163,10 +176,11 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
         {answer && !own && (
           <p className="source">“{answer.asked}”에 대한 {answer.ai}의 답이에요. <span className="wk">출처: <a href={answer.url}>GenRank.com 원문</a> ({answer.week})</span></p>
         )}
-        {better && <div className="actions"><button type="button" onClick={() => setOrder(best.order)}>덜 붐비는 순서로 바꾸기</button></div>}
+        {!better && closed.length > 0 && <p className="source">이 시각에는 순서를 바꿔도 문 연 때에 다 갈 수 없어요. 시각이나 갈 곳을 바꿔 보세요.</p>}
+        {better && <div className="actions"><button type="button" onClick={() => setOrder(best.order)}>{closed.length && best.counts[0] < counts[0] ? '문 연 때 가는 순서로 바꾸기' : '덜 붐비는 순서로 바꾸기'}</button></div>}
         {changed && (
           <p className="score">
-            <span>처음 순서 <Cells values={before} /></span><span>이 순서 <Cells values={values} /></span>
+            <span>처음 순서 <Cells values={before} shut={shutBefore} /></span><span>이 순서 <Cells values={values} shut={shut} /></span>
             <span className="hidden">{change ? `${change.level}이 ${change.from}곳에서 ${change.to}곳이 됐어요` : '붐비는 정도는 같아요'}</span>
             <button type="button" className="plain" onClick={() => setOrder(picked)}>되돌리기</button>
           </p>
@@ -180,13 +194,13 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
               <text className={times.includes(t) ? 'hr on' : 'hr'} x="4" y={yOf(row) + 4.5}>{hour(t).replace(/^(오전|오후) /, '')}</text>
             </g>
           ))}
-          {bands.map((parts, col) => parts.map((p, i) => <path key={`${col} ${i}`} className={`band ${LEVEL_CLASS[p.level]}`} d={p.d} />))}
+          {bands.map((parts, col) => parts.map((p, i) => <path key={`${col} ${i}`} className={`band ${doorsAt(stops[col].name, hours[p.row]).state === 'closed' ? 'shut' : LEVEL_CLASS[p.level]}`} d={p.d} />))}
           <path className="way under" d={route(points)} />
           <path className="way" d={route(points)} />
           {points.map((p, i) => (
             <g
               key={i} className="dot-stop" role="button" tabIndex={0} transform={`translate(${p.x} ${p.y})`}
-              aria-label={`${NTH[i]}, ${hour(times[i])} ${stops[order[i]].name}, ${values[i]?.level ?? '모름'}`} aria-describedby={help}
+              aria-label={`${NTH[i]}, ${hour(times[i])} ${stops[order[i]].name}, ${shut[i] ? '문 닫음' : values[i]?.level ?? '모름'}`} aria-describedby={help}
               onKeyDown={(e) => press(e, i)}
               onPointerDown={(e) => { drag.current = i; e.currentTarget.setPointerCapture(e.pointerId); }}
               onPointerMove={pull} onPointerUp={() => { drag.current = undefined; }} onPointerCancel={() => { drag.current = undefined; }}
@@ -196,13 +210,32 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
           ))}
         </svg>
         </div>
-        <p className="key" id={help}><span>넓을수록 사람이 많고 진할수록 붐벼요.</span> <span>번호를 끌면 순서와 시각이 바뀌어요.</span></p>
+        <p className="key" id={help}><span>넓을수록 사람이 많고 진할수록 붐벼요.</span> {hours.some((t) => stops.some((s) => doorsAt(s.name, t).state === 'closed')) && <span>회색은 문 닫은 때예요.</span>} <span>번호를 끌면 순서와 시각이 바뀌어요.</span></p>
       </div>
 
       <div className="do">
+        <table className="air">
+          <caption><b>지금 먼지와 날씨</b> <small>{measuredAir.length ? `${measuredAir.join(', ')}에 잰 값` : '불러오는 중'}</small></caption>
+          <thead><tr><th scope="col"><span className="hidden">장소</span></th><th scope="col">미세먼지</th><th scope="col">초미세먼지</th><th scope="col">날씨</th></tr></thead>
+          <tbody>
+            {order.map((s) => {
+              const a = air[stops[s].slug];
+              const cell = (d?: { label: string; value: number }) => (d ? <><b>{d.label}</b><small>{d.value}</small></> : a ? '모름' : '…');
+              return (
+                <tr key={stops[s].key}>
+                  <th scope="row">{stops[s].name}</th>
+                  <td>{cell(a?.dust)}</td>
+                  <td>{cell(a?.fine)}</td>
+                  <td>{a?.temp !== undefined ? <><b>{a.temp}도</b><small>{!a.rain ? '' : a.rain === '없음' ? '비·눈 안 옴' : a.rain}</small></> : a ? '모름' : '…'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
         <ol className="stops">
           {order.map((s, i) => {
             const v = values[i];
+            const door = doorsAt(stops[s].name, times[i]);
             return (
               <li key={i}>
                 <i>{i + 1}</i>
@@ -217,20 +250,20 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
                   </select>
                   </span>
                   {i > 0 && <small>앞 장소에서 직선으로 {distance(kmBetween(stops[order[i - 1]], stops[s]))}</small>}
-                  <small className="dust">지금 초미세먼지 {!air[stops[s].slug] ? '불러오는 중' : air[stops[s].slug].dust ? <><b>{air[stops[s].slug].dust!.label}</b> {air[stops[s].slug].dust!.value}</> : '모름'}</small>
+                  {door.state !== 'free' && <small className="open">{sayHours(door)}{door.url && <> <a href={door.url} target="_blank" rel="noreferrer">공식 안내</a></>}{door.note && <span>{door.note}</span>}</small>}
                 </span>
-                <span className={`level ${v ? LEVEL_CLASS[v.level] : ''}`}>{v ? <><b>{v.level}</b><small>{about(v)}</small></> : <b>{times[i] < now ? '지난 시각' : '모름'}</b>}</span>
+                <span className={`level ${shut[i] ? 'shut' : v ? LEVEL_CLASS[v.level] : ''}`}>{shut[i] ? <><b>문 닫음</b><small>{door.dayOff ? '쉬는 날' : '이 시각'}</small></> : v ? <><b>{v.level}</b><small>{about(v)}</small></> : <b>{times[i] < now ? '지난 시각' : '모름'}</b>}</span>
               </li>
             );
           })}
         </ol>
-        {dustTimes.length > 0 && <p className="note">사람 수는 고른 시각의 예측이고, 초미세먼지는 {dustTimes.join(', ')}에 잰 지금 값(㎍/㎥)이에요.</p>}
-        {later && laterChange && laterChange.level.includes('붐빔') && (
+        <p className="note">붐비는 정도와 사람 수는 고른 시각의 예측이에요. 여는 시간은 {CHECKED}에 확인했어요.</p>
+        {later && (opens || laterChange?.level.includes('붐빔')) && (
           <button type="button" className="plain later" onClick={() => { setOrder(later.order); setTimes(later.times); }}>
-            {Math.abs(hours[hours.indexOf(times[0]) + later.shift] - times[0]) / 3600e3}시간 {later.shift < 0 ? '일찍' : '늦게'} 나서면 {laterChange.level}이 {laterChange.from}곳에서 {laterChange.to}곳으로 줄어요
+            {Math.abs(hours[hours.indexOf(times[0]) + later.shift] - times[0]) / 3600e3}시간 {later.shift < 0 ? '일찍' : '늦게'} 나서면 {opens ? (later.counts[0] ? '닫힌 곳이 줄어요' : '모두 문 연 때에 가요') : laterChange && `${laterChange.level}이 ${laterChange.from}곳에서 ${laterChange.to}곳으로 줄어요`}
           </button>
         )}
-        {!better && (
+        {!better && !closed.length && (
           <div className="actions">
             <Share path={`/plan?${plan}`} text={`${words} 순서로 가자. 사람이 덜 몰리는 순서래. (서울시 예측)`}>이 순서로 보내기</Share>
             <a
@@ -251,8 +284,8 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
           </ul>
           <p>
             {answer && !own && 'AI 답에 나온 서울의 놀 곳 중 서로 가장 가까운 세 곳을, 답에 나온 순서 그대로 놓았어요. AI가 이 순서로 가라고 한 것은 아니에요. AI 답 목록은 순서를 바꾸면 많이 달라지는 답부터예요. '}
-            가능한 순서를 모두 견줘서 ‘붐빔’이 가장 적은 순서를 골라요. 같으면 ‘약간 붐빔’이 적은 순서, 그것도 같으면 덜 움직이는 순서예요.
-            사람 수는 그 장소가 있는 구역 전체의 값이고, {measured ? `${clock(measured)}에 잰 자료로 만든 ` : ''}서울시의 예측이에요. 이동 시간과 문 여는 시간은 넣지 않았으니 따로 확인하세요.
+            가능한 순서를 모두 견줘서 문 닫은 때에 걸리지 않고 ‘붐빔’이 가장 적은 순서를 골라요. 같으면 ‘약간 붐빔’이 적은 순서, 그것도 같으면 덜 움직이는 순서예요.
+            사람 수는 그 장소가 있는 구역 전체의 값이고, {measured ? `${clock(measured)}에 잰 자료로 만든 ` : ''}서울시의 예측이에요. 먼지의 단위는 ㎍/㎥예요. 문 닫기 한 시간 전부터는 닫힌 것으로 보고, 여는 시간을 확인하지 못한 곳은 저녁에 권하지 않아요. 이동 시간은 넣지 않았고, 여는 시간은 그날 바뀔 수 있으니 나서기 전에 공식 안내를 보세요.
           </p>
         </details>
       </div>

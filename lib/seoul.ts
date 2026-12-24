@@ -27,7 +27,7 @@ const loadLive = unstable_cache(
     if (!result.ok && result.reason === 'failed') throw new Error('서울시 응답에 자료가 없음');
     return result;
   },
-  ['seoul-live-2'],
+  ['seoul-live-3'],
   { revalidate: 600 },
 );
 

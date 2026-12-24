@@ -56,7 +56,7 @@ export default async function AskPage({ params }: Props) {
                   <span>
                     <span className="first"><strong>{s.spot ?? shortName(place)}</strong><b>{crowd ? about(crowd) : '지금은 몰라요'}</b></span>
                     <q><Said scene={s} /></q>
-                    {crowd && <small>{clock(crowd.at)}에 잰 값. {calmHours(crowd)}</small>}
+                    {crowd && <small>{clock(crowd.at)}에 잰 값. {calmHours(crowd, s.spot ?? shortName(place))}</small>}
                   </span>
                 </Link>
                 <p className="why"><a href={questionUrl(s.asked)}>GenRank.com, {s.ai}의 답 <span className="wk">({weekName(s.week)})</span></a></p>

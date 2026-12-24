@@ -1,11 +1,13 @@
 import { ImageResponse } from 'next/og';
 import { about, clock, crowdAt, hour } from '../../../lib/crowd.ts';
+import { doorsAt } from '../../../lib/doors.ts';
 import { band, hoursOf, readPlan, route, type Stop } from '../../../lib/flow.ts';
 import { fonts } from '../../../lib/og.tsx';
 import { getCrowds, stopByKey } from '../../../lib/outing.ts';
 
 const TONE = { 여유: '#fde8d8', 보통: '#facbaa', '약간 붐빔': '#f3ab7e', 붐빔: '#e38a57' } as const;
 const INK = '#15181a';
+const SHUT = '#e6e9eb';
 const [W, H, LEFT] = [952, 560, 110];
 
 /** 대화방에 보내는 그림. 사람 수는 주소가 아니라 서버가 가진 자료에서만 가져온다. */
@@ -19,6 +21,7 @@ export async function GET(req: Request) {
   const hours = hoursOf(mine.filter((c) => !!c));
   const values = mine.map((c, i) => c && crowdAt(c, plan.times[i]));
   if (values.some((v) => !v)) return new Response('지금은 그림을 만들 값이 없어요', { status: 404 });
+  const shut = stops.map((s, i) => doorsAt(s.name, plan.times[i]).state === 'closed');
   const row = H / hours.length;
   const y = (i: number) => row * (i + 0.5);
   const wide = (W - LEFT) / stops.length;
@@ -27,7 +30,7 @@ export async function GET(req: Request) {
   const line = route(spots);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${
     hours.map((_, i) => `<path d="M${LEFT - 14} ${y(i)}H${W}" stroke="#dadee0" stroke-width="2"/>`).join('')
-  }${mine.map((c, i) => band(hours.map((t) => crowdAt(c, t)), x(i), y, 122).map((p) => `<path d="${p.d}" fill="${TONE[p.level]}"/>`).join('')).join('')
+  }${mine.map((c, i) => band(hours.map((t) => crowdAt(c, t)), x(i), y, 122).map((p) => `<path d="${p.d}" fill="${doorsAt(stops[i].name, hours[p.row]).state === 'closed' ? SHUT : TONE[p.level]}"/>`).join('')).join('')
   }<path d="${line}" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"/><path d="${line}" fill="none" stroke="${INK}" stroke-width="13" stroke-linecap="round"/>${
     spots.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="33" fill="${INK}" stroke="#fff" stroke-width="7"/>`).join('')
   }</svg>`;
@@ -41,9 +44,9 @@ export async function GET(req: Request) {
         {hours.map((t, i) => <div key={t} style={{ position: 'absolute', left: 64, top: 212 + y(i) - 20, fontSize: 29, color: plan.times.includes(t) ? INK : '#4c5357' }}>{hour(t).replace(/^(오전|오후) /, '')}</div>)}
         {spots.map((p, i) => <div key={p.x} style={{ position: 'absolute', left: 64 + p.x - 33, top: 212 + p.y - 23, width: 66, display: 'flex', justifyContent: 'center', color: '#fff', fontSize: 40 }}>{`${i + 1}`}</div>)}
         {stops.map((s, i) => (
-          <div key={s.key} style={{ position: 'absolute', left: 64 + (W / stops.length) * i, top: 806, width: W / stops.length - 14, display: 'flex', flexDirection: 'column', background: TONE[values[i]!.level], borderRadius: 14, padding: '18px 20px', lineHeight: 1.25 }}>
+          <div key={s.key} style={{ position: 'absolute', left: 64 + (W / stops.length) * i, top: 806, width: W / stops.length - 14, display: 'flex', flexDirection: 'column', background: shut[i] ? SHUT : TONE[values[i]!.level], borderRadius: 14, padding: '18px 20px', lineHeight: 1.25 }}>
             <span style={{ fontSize: 31 }}>{hour(plan.times[i])}</span>
-            <span style={{ fontSize: 42 }}>{values[i]!.level}</span>
+            <span style={{ fontSize: 42 }}>{shut[i] ? '문 닫음' : values[i]!.level}</span>
             <span style={{ fontSize: 28 }}>{about(values[i]!)}</span>
           </div>
         ))}

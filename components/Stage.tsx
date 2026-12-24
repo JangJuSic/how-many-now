@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Air } from '../lib/air.ts';
+import { doorsAt, sayHours } from '../lib/doors.ts';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { calmAt, calmerNear, claimIn, figures, type Near, nextCalm, SLOTS_AT, standing, stepsOf, unitFor } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
@@ -81,8 +82,9 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
   const unit = unitFor(crowd);
   const count = figures(value, unit);
   const here = useMemo(() => standing(value.level, entered ? count : 0), [value.level, count, entered]);
-  const calm = value.level === '여유';
-  const calmStep = nextCalm(crowd, step);
+  const calm = calmAt(crowd, at, scene.name);
+  const doors = doorsAt(scene.name, at ?? crowd.at);
+  const calmStep = nextCalm(crowd, step, scene.name);
   const instead = calm ? undefined : calmerNear(scene.near, crowds, at, value);
   const top = Math.max(...steps.map((s) => crowdAt(crowd, s)!.max), 1);
 
@@ -91,7 +93,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
   const go = (next: number) => {
     const n = Math.max(0, Math.min(steps.length - 1, next));
     if (n === step) return;
-    if (calmAt(crowd, steps[n]) && !calm) navigator.vibrate?.(12);
+    if (calmAt(crowd, steps[n], scene.name) && !calm) navigator.vibrate?.(12);
     setTouched(true);
     setStep(n);
   };
@@ -127,6 +129,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
 
       <dl className="reading" aria-live="polite">
         <div><dt>{at === null ? '지금' : '예측'}</dt><dd>{at === null ? clock(crowd.at) : hour(at)}</dd></div>
+        {doors.state === 'closed' && <div className="shut"><dt>{doors.dayOff ? '이날 쉬어요' : sayHours(doors)}</dt><dd>문 닫음</dd></div>}
         <div><dt>사람 수</dt><dd>{about(value)}</dd></div>
         <div className={LEVEL_CLASS[value.level]}><dt>붐비는 정도</dt><dd>{value.level}</dd></div>
       </dl>
@@ -190,7 +193,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
           <li><a href={mapUrl(scene.name)} target="_blank" rel="noreferrer">가는 길</a></li>
           <li>
             <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨와 먼지</Link>
-            {air?.dust && <small>초미세먼지 {air.dust.label} {air.dust.value}{air.temp !== undefined && `, ${air.temp}도`} ({air.dust.at})</small>}
+            {air?.fine && <small>{air.dust && `미세먼지 ${air.dust.label} ${air.dust.value}, `}초미세먼지 {air.fine.label} {air.fine.value}{air.temp !== undefined && `, ${air.temp}도`} ({air.at})</small>}
           </li>
         </ul>
         <p>

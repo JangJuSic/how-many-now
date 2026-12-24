@@ -1,13 +1,13 @@
-import { crowdAt, hour, type Crowd } from './crowd.ts';
-import { stepsOf } from './stage.ts';
+import { hour, type Crowd } from './crowd.ts';
+import { calmAt, stepsOf } from './stage.ts';
 
-/** 여유로운 시각을 "지금, 오전 9시~11시"처럼 잇는다. */
-export function calmHours(crowd: Crowd) {
+/** 문이 열려 있고 여유로운 시각을 "지금, 오전 9시~11시"처럼 잇는다. */
+export function calmHours(crowd: Crowd, place: string) {
   const steps = stepsOf(crowd);
   const runs: [number | null, number | null][] = [];
   let open = false;
   for (const at of steps) {
-    const calm = crowdAt(crowd, at)?.level === '여유';
+    const calm = calmAt(crowd, at, place);
     if (calm && open) runs[runs.length - 1][1] = at;
     else if (calm) runs.push([at, at]);
     open = calm;

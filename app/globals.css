@@ -425,7 +425,18 @@ select {
 }
 .order { font-size: 16px; font-weight: 700; }
 .order a { display: inline-block; padding: 8px 0; text-underline-offset: 4px; }
-.stops .dust { color: var(--ink); }
-.stops .dust b { font-weight: 900; }
 .stops li { padding-block: 7px; }
+.stops .open span { display: block; }
+.shut { --c: #e6e9eb; }
 .note { padding: 9px 0 0; font-size: 13px; color: var(--soft); }
+.air { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.3; }
+.air caption { padding: 11px 0 5px; text-align: left; font-size: 16px; }
+.air caption b { font-weight: 900; }
+.air small { font-size: 13px; color: var(--soft); }
+.air thead th { padding: 3px 4px; font-size: 13px; font-weight: 500; color: var(--soft); text-align: center; }
+.air tbody tr { border-top: 1px solid var(--line); }
+.air tbody th { padding: 6px 0; font-weight: 700; text-align: left; letter-spacing: -.03em; }
+.air td { padding: 6px 4px; text-align: center; white-space: nowrap; }
+.air td b { display: block; font-weight: 900; }
+.air td small { display: block; }
+.air tbody tr:last-child { border-bottom: 2px solid var(--ink); }

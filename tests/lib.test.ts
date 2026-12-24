@@ -1,4 +1,4 @@
-import { bestOrder, betterStart, compare, countLevels, firstChange, firstTimes, hoursOf, nearestThree, planQuery, readPlan, sayLevels, valuesOf, type Stop } from '../lib/flow.ts';
+import { bestOrder, betterStart, compare, countLevels, firstChange, levelsIn, scoreOf, firstTimes, hoursOf, nearestThree, planQuery, readPlan, sayLevels, valuesOf, type Stop } from '../lib/flow.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,6 +10,7 @@ import type { Crowd, Level } from '../lib/crowd.ts';
 import { PLACES } from '../lib/places.ts';
 import { quietQuotes } from '../lib/quotes.ts';
 import { collect, readWeek } from '../lib/answers.ts';
+import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
 import { alarmFile } from '../lib/alarm.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
 
@@ -164,9 +165,9 @@ test('무대의 사람 수는 자료를 따르고, 여유로운 때로 옮긴다
   assert.equal(figures(r.live, unit), Math.round(r.live.min / unit));
   assert.equal(standing('붐빔', 40).size, 40);
   assert.equal(stepsOf(r.live).length, 13);
-  assert.ok(calmAt(r.live, null));
-  const calm = nextCalm(r.live, 6);
-  assert.ok(calm >= 0 && calmAt(r.live, stepsOf(r.live)[calm]));
+  assert.ok(calmAt(r.live, null, NAME));
+  const calm = nextCalm(r.live, 6, NAME);
+  assert.ok(calm >= 0 && calmAt(r.live, stepsOf(r.live)[calm], NAME));
 });
 
 test('제목과 출처 번호를 떼고 문장만 남긴다', () => {
@@ -218,18 +219,18 @@ test('가능한 순서를 모두 견줘 붐빔이 가장 적은 순서를 고른
   const times = [12, 13, 14].map(oclock);
   assert.equal(sayLevels(valuesOf(THREE, crowds, [0, 1, 2], times)), '세 곳 다 붐벼요');
   const best = bestOrder(THREE, crowds, times);
-  assert.deepEqual(best.counts, [0, 0, 0, 0, 3]);
+  assert.deepEqual(best.counts, [0, 0, 0, 0, 0, 0, 3]);
   // 똑같이 여유로운 두 순서(나다가, 다가나) 중 덜 움직이는 쪽
   assert.deepEqual(best.order, [2, 0, 1]);
-  assert.deepEqual(firstChange([0, 3, 0, 0, 0], best.counts), { level: '붐빔', from: 3, to: 0 });
-  assert.ok(compare(best.counts, [0, 1, 0, 0, 2]) < 0);
+  assert.deepEqual(firstChange([0, 3, 0, 0, 0], levelsIn(best.counts)), { level: '붐빔', from: 3, to: 0 });
+  assert.ok(compare(best.counts, [0, 0, 0, 1, 0, 0, 2]) < 0);
 });
 
 test('순서를 바꿔도 나아지지 않으면 나아졌다고 하지 않는다', () => {
   const same = day(['붐빔', '붐빔', '붐빔', '보통', '보통', '보통']);
   const crowds = { 가: same, 나: same, 다: same };
   const times = [12, 13, 14].map(oclock);
-  const counts = countLevels(valuesOf(THREE, crowds, [0, 1, 2], times));
+  const counts = scoreOf(THREE, crowds, [0, 1, 2], times);
   const best = bestOrder(THREE, crowds, times);
   assert.equal(compare(best.counts, counts), 0);
   assert.deepEqual(best.order, [0, 1, 2]);
@@ -262,4 +263,40 @@ test('가까운 세 곳을 답에 나온 순서 그대로 고르고, 계획 주�
 test('AI 답의 장소는 답에 나온 순서대로 읽는다', () => {
   const week = readWeek('places-best-general', { week_start: '2026-12-20', models: [], responses: [{ model_id: 'a', status: 'ok', response_text: '답', entities: [{ slug: 'b', name: '나', rank: 2 }, { slug: 'a', name: '가', rank: 1 }] }] });
   assert.deepEqual(week?.answers[0].entities.map((e) => e.name), ['가', '나']);
+});
+
+const on = (date: string, h: number) => Date.parse(`${date}T${String(h).padStart(2, '0')}:00:00+09:00`);
+
+test('문 닫은 시각, 쉬는 날, 입장이 끝난 시각을 안다', () => {
+  const state = (name: string, date: string, h: number) => doorsAt(name, on(date, h)).state;
+  // 목요일은 5시 30분, 토요일은 9시에 닫는다.
+  assert.equal(state('국립중앙박물관', '2026-12-24', 16), 'open');
+  assert.equal(state('국립중앙박물관', '2026-12-24', 18), 'closed');
+  assert.equal(state('국립중앙박물관', '2026-12-26', 18), 'open');
+  // 경복궁은 화요일, 창덕궁은 월요일에 쉰다. 입장은 4시에 끝난다.
+  assert.equal(state('경복궁', '2026-12-29', 11), 'closed');
+  assert.equal(state('경복궁', '2026-12-28', 11), 'open');
+  assert.equal(state('경복궁', '2026-12-24', 16), 'closed');
+  assert.equal(state('창덕궁·종묘', '2026-12-28', 11), 'closed');
+  assert.equal(state('종묘', '2026-12-28', 11), 'open');
+  assert.equal(state('익선동', '2026-12-24', 22), 'free');
+  assert.equal(state('세빛섬', '2026-12-24', 14), 'unsure');
+  // 확인한 겨울 시간이 끝나면 아는 척하지 않는다.
+  assert.equal(state('경복궁', '2027-02-01', 11), 'unsure');
+});
+
+test('여는 시간 이름표가 모두 앱에 있는 장소를 가리킨다', () => {
+  for (const name of DOOR_NAMES) assert.ok(exactMatch(name), name);
+});
+
+test('붐비더라도 문 연 때에 가는 순서를 고른다', () => {
+  const stops = [at3('국립중앙박물관', 127), at3('나', 127.01), at3('다', 127.03)];
+  // 박물관은 2시에 가장 붐비고 6시에 여유롭지만, 6시에는 닫혀 있다.
+  const museum = day(['보통', '보통', '붐빔', '붐빔', '붐빔', '보통', '여유']);
+  const crowds = { 국립중앙박물관: museum, 나: day(Array(7).fill('보통')), 다: day(Array(7).fill('보통')) };
+  const times = [14, 16, 18].map(oclock);
+  const best = bestOrder(stops, crowds, times);
+  assert.notEqual(best.order[2], 0);
+  assert.equal(best.counts[0], 0);
+  assert.equal(scoreOf(stops, crowds, [1, 2, 0], times)[0], 1);
 });

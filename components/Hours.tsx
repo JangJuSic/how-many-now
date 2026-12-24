@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { about, clock, hour, LEVEL_TEXT, type Forecast, type Level, type Live } from '../lib/crowd.ts';
+import { doorsAt } from '../lib/doors.ts';
 import { Share } from './Share.tsx';
 import { mapUrl } from './Why.tsx';
 
@@ -15,6 +16,7 @@ export function Hours({ live, name, path }: { name: string; path: string; live: 
   const bars: (Forecast | typeof live)[] = [live, ...live.forecast];
   const top = Math.max(...bars.map((b) => b.max), 1);
   const on = bars[i];
+  const shut = doorsAt(name, on.at).state === 'closed';
   return (
     <div className="hours">
       <p className="big" aria-live="polite">
@@ -23,7 +25,7 @@ export function Hours({ live, name, path }: { name: string; path: string; live: 
       <p>
         {i === 0
           ? `${LEVEL_TEXT[live.level]}. ${clock(live.at)}에 잰 추정값이에요.${live.replaced ? ' 서울시가 빈 값을 채워 넣은 숫자예요.' : ''}`
-          : `${WILL_BE[on.level]} 거라고 서울시가 예측해요.`}
+          : `${WILL_BE[on.level]} 거라고 서울시가 예측해요.`}{shut && ' 이때는 문을 닫아요.'}
       </p>
       {live.forecast.length > 0 && (
         <div className="bars" role="group" aria-label="시간대별 사람 수">
@@ -40,14 +42,14 @@ export function Hours({ live, name, path }: { name: string; path: string; live: 
       )}
       {live.forecast.length > 0 && <p className="more">막대를 눌러 만날 시각을 고르세요.</p>}
       <div className="actions">
-        <Share
+        {!shut && <Share
           path={i === 0 ? path : `${path}?at=${on.at}`}
           text={i === 0
             ? `${name}, 지금 ${about(live)}. ${LEVEL_TEXT[live.level]}. (${clock(live.at)}에 잰 추정값)`
             : `${hour(on.at)}에 ${name}에서 볼까? 그때 ${about(on)}, ${WILL_BE[on.level]} 거래. (서울시 예측)`}
         >
           친구에게 보내기
-        </Share>
+        </Share>}
         <a href={mapUrl(name)} target="_blank" rel="noreferrer">가는 길 보기</a>
       </div>
     </div>
