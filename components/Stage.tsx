@@ -181,7 +181,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
           </a>
         )}
       </div>
-      <p className="answer">AI가 쓴 문장: “<Said scene={scene} />”</p>
+      <p className="answer"><span>“{scene.asked}”라고 물었을 때 {scene.ai}의 답</span><br />“<Said scene={scene} />”</p>
       <details className="extra">
         <summary>더 보기</summary>
         <ul>
@@ -207,7 +207,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
         </ul>
         <p>
           그림의 사람 하나는 {unit.toLocaleString('ko-KR')}명이에요. 붐비는 단계가 높을수록 글자를 더 많이 가려요. {scene.name !== scene.area && `${scene.name}만 따로 잰 값이 없어 ${scene.area} 일대의 사람 수예요. `}
-          붐비는 정도는 서울시가 정한 단계예요. 이 문장은 “{scene.asked}”라는 질문에 {scene.ai}가 한 답에서 가져왔어요.
+          붐비는 정도는 서울시가 정한 단계예요.
         </p>
       </details>
     </article>
