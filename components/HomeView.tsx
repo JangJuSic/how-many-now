@@ -16,7 +16,7 @@ export function HomeView() {
     <>
       <header className="wrap board mast">
         <h1>{SITE_NAME}</h1>
-        <p>데이트나 가족 외출 전, 감기와 미세먼지가 걱정될 때 덜 붐비는 시각과 지금 공기를 봐요.</p>
+        <p>데이트나 가족 외출 전, 감기, 미세먼지, 날씨가 걱정될 때 덜 붐비는 시각과 지금 공기, 날씨를 봐요.</p>
       </header>
       <main>
         <Soon view={HomeBody()} />

@@ -139,7 +139,8 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
       </dl>
       {air?.at && (
         <p className="sky">
-          지금 {air.dust && <>미세먼지 <b>{air.dust.label}</b> {air.dust.value}, </>}{air.fine && <>초미세먼지 <b>{air.fine.label}</b> {air.fine.value}</>}{air.temp !== undefined && <>, <b>{air.temp}도</b></>} <span>({air.at})</span>
+          {air.temp !== undefined && <span>지금 날씨 <b>{air.temp}도</b>{air.rain && <>, <b>{air.rain === '없음' ? '비나 눈 안 옴' : air.rain}</b></>}</span>}
+          {(air.dust || air.fine) && <span>{air.dust && <>미세먼지 <b>{air.dust.label}</b> {air.dust.value}</>}{air.dust && air.fine && ', '}{air.fine && <>초미세먼지 <b>{air.fine.label}</b> {air.fine.value}</>} ({air.at})</span>}
         </p>
       )}
 
