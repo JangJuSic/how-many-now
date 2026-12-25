@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import { Foot } from '../../components/Foot.tsx';
 import { SearchBar } from '../../components/SearchBar.tsx';
 import { Seoul, SeoulWaiting } from '../../components/Seoul.tsx';
+import { Soon } from '../../components/Soon.tsx';
 import { getPicks } from '../../lib/genrank.ts';
 import { QUESTIONS } from '../../lib/questions.ts';
 
@@ -17,7 +17,7 @@ export default async function MapPage() {
     <>
       <SearchBar title="서울 놀 곳, 지금 몇 명?" />
       <main>
-        <Suspense fallback={<SeoulWaiting />}><Seoul /></Suspense>
+        <Soon view={Seoul({})} fallback={<SeoulWaiting />} />
       </main>
       <Foot week={picks?.week} map />
     </>

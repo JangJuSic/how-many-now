@@ -8,6 +8,7 @@ import { SaveButton } from '../../../components/SaveButton.tsx';
 import { Said } from '../../../components/Said.tsx';
 import { questionUrl, weekName } from '../../../lib/answers.ts';
 import { getSaid } from '../../../lib/said.ts';
+import { Soon } from '../../../components/Soon.tsx';
 import { SearchBar } from '../../../components/SearchBar.tsx';
 import { about, clock, hour, LEVEL_TEXT, levelRank, type Live, type LiveResult } from '../../../lib/crowd.ts';
 import { CHECKED, doorsAt, goodToGo, sayHours } from '../../../lib/doors.ts';
@@ -261,15 +262,14 @@ export default async function PlacePage({ params, searchParams }: Props) {
             {inside && <p className="lead">{inside}만 따로 잰 값은 없어서, {name} 일대의 사람 수를 보여드려요.</p>}
           </div>
         </div>
-        <Suspense
+        <Soon
+          view={LiveView({ place, name: inside ?? name, at: planAt(at) })}
           fallback={
             <section className="hero">
               <div className="wrap"><p className="big">지금 사람 수를<br />불러오고 있어요</p></div>
             </section>
           }
-        >
-          <LiveView place={place} name={inside ?? name} at={planAt(at)} />
-        </Suspense>
+        />
         <Suspense fallback={null}><SaidHere place={place} /></Suspense>
         <Suspense fallback={null}><Recommended place={place} inside={inside} /></Suspense>
       </main>

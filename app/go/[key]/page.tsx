@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
 import { Foot } from '../../../components/Foot.tsx';
 import { SearchBar } from '../../../components/SearchBar.tsx';
 import { Seoul, SeoulWaiting } from '../../../components/Seoul.tsx';
+import { Soon } from '../../../components/Soon.tsx';
 import { Why } from '../../../components/Why.tsx';
 import { genrankUrl, getPicks } from '../../../lib/genrank.ts';
 import { QUESTIONS, weekLabel } from '../../../lib/questions.ts';
@@ -43,7 +43,7 @@ export default async function GoPage({ params }: Props) {
         {!data && (
           <p className="wrap notice">AI 추천 목록을 지금 못 불러왔어요. 대신 서울의 놀 곳 전체를 보여드려요.</p>
         )}
-        <Suspense fallback={<SeoulWaiting />}><Seoul start={data ? q.key : undefined} /></Suspense>
+        <Soon view={Seoul({ start: data ? q.key : undefined })} fallback={<SeoulWaiting />} />
         {data && (
           <section className="wrap section">
             {unknown.length > 0 && (

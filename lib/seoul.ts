@@ -51,7 +51,7 @@ const loadMap = unstable_cache(
     const total = waiting.length;
     const spots: Spot[] = [];
     await Promise.all(
-      Array.from({ length: 12 }, async () => {
+      Array.from({ length: 24 }, async () => {
         for (let place = waiting.shift(); place; place = waiting.shift()) {
           try {
             const p = (await call('citydata_ppltn', place.name))?.['SeoulRtd.citydata_ppltn']?.[0];
