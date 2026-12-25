@@ -216,8 +216,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .mast { padding-block: 14px 4px; }
 .mast .brand { display: inline-block; }
 .mast h1 { font-size: clamp(23px, 6.4vw, 40px); line-height: 1.3; letter-spacing: -.02em; margin: 4px 0 8px; }
-.board.mast h1 { font-size: clamp(17px, 5.5vw, 34px); letter-spacing: -.04em; margin: 0 0 2px; }
-.board.mast p { font-size: clamp(12.5px, 3.7vw, 16px); letter-spacing: -.02em; }
+.board.mast h1 { font-size: clamp(25px, 8vw, 44px); line-height: 1.2; letter-spacing: -.04em; margin: 0 0 4px; }
+.board.mast p { font-size: clamp(12.5px, 3.7vw, 16px); line-height: 1.45; letter-spacing: -.02em; text-wrap: balance; }
 .mast p { font-size: 14.5px; color: var(--soft); }
 .stage { padding-top: 14px; }
 .answer { font-size: 15px; line-height: 1.5; }
@@ -305,6 +305,8 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .stage .answer { margin: 14px 14px 0; }
 .stage .floor { margin-top: 0; }
 .reading { display: grid; grid-template-columns: 1fr 1.35fr 1fr; margin: 0; border-bottom: 1px solid var(--line); }
+.sky { padding: 7px 14px 0; font-size: clamp(12.5px, 3.5vw, 15px); letter-spacing: -.02em; color: var(--soft); }
+.sky b { color: var(--ink); }
 .reading > div { padding: 8px 4px 9px; text-align: center; min-width: 0; }
 .reading > div + div { border-left: 1px solid var(--line); }
 .reading dt { font-size: 13px; color: var(--soft); }
@@ -450,7 +452,7 @@ select {
 
 /* 첫 화면 위: 발견 한 문장, 그 장면, 근거 표 */
 .find { padding-top: 0; }
-.find > h2 { font-size: clamp(15px, 4.5vw, 24px); line-height: 1.4; letter-spacing: -.03em; }
+.find > h2 { font-size: clamp(15px, 4.5vw, 24px); line-height: 1.35; letter-spacing: -.03em; text-wrap: balance; }
 .find .stage { margin-top: 8px; }
 @media (max-width: 699px) { .find .stage { margin-inline: -20px; border-inline: 0; border-radius: 0; } }
 .find .places { margin-top: 18px; }

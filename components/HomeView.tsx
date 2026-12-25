@@ -15,9 +15,8 @@ export function HomeView() {
   return (
     <>
       <header className="wrap board mast">
-        <Link href="/" className="brand">{SITE_NAME}</Link>
-        <h1>AI가 조용하다던 그곳, 지금 몇 명?</h1>
-        <p>데이트나 가족 외출 전, 사람들이 비켜나는 때를 찾아요.</p>
+        <h1>{SITE_NAME}</h1>
+        <p>데이트나 가족 외출 전, 감기와 미세먼지가 걱정될 때 덜 붐비는 시각과 지금 공기를 봐요.</p>
       </header>
       <main>
         <Soon view={HomeBody()} />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
+import type { Air } from '../lib/air.ts';
 import { clock, crowdAt, hour, people, type Crowd, type Level, type Range } from '../lib/crowd.ts';
 import { Stage, type Scene } from './Stage.tsx';
 
@@ -11,7 +12,7 @@ const SHORT = 6;
 /** 넓은 첫 화면에서 옆 그림의 높이만큼 채우는 줄 수. 휴대폰에서는 네 줄만 보인다. */
 const TALL = 10;
 
-export function Quiet({ scenes, crowds, news, worst, headline, home }: { scenes: Scene[]; crowds: Record<string, Crowd>; news: string; /** 가장 많은 곳이 붐비는 시각 */ worst: number | null; headline: ReactNode; /** 첫 화면에서는 발견을 먼저 말하고 표를 짧게 둔다 */ home?: boolean }) {
+export function Quiet({ scenes, crowds, news, worst, headline, home, air }: { scenes: Scene[]; crowds: Record<string, Crowd>; news: string; /** 가장 많은 곳이 붐비는 시각 */ worst: number | null; headline: ReactNode; /** 첫 화면에서는 발견을 먼저 말하고 표를 짧게 둔다 */ home?: boolean; /** 처음 보이는 곳의 지금 먼지와 날씨 */ air?: Air }) {
   const [i, setI] = useState(0);
   const [all, setAll] = useState(false);
   const top = useRef<HTMLDivElement>(null);
@@ -26,7 +27,7 @@ export function Quiet({ scenes, crowds, news, worst, headline, home }: { scenes:
     <div className={home ? 'wrap board find' : undefined}>
       {home && headline}
       <div className={home ? 'scene' : 'wrap'} ref={top}>
-        <Stage key={scenes[i].id} scene={scenes[i]} crowds={crowds} onNext={() => show((i + 1) % scenes.length)} />
+        <Stage key={scenes[i].id} scene={scenes[i]} crowds={crowds} air={i === 0 ? air : undefined} onNext={() => show((i + 1) % scenes.length)} />
       </div>
       <section className={home ? 'beside' : 'wrap list'}>
         {!home && headline}

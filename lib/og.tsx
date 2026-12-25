@@ -27,7 +27,7 @@ export async function ogImage(top: string, bottom: string) {
         {DOTS.map(([left, top, size, color]) => (
           <div key={`${left}`} style={{ position: 'absolute', left, top, width: size, height: size, borderRadius: size, background: color }} />
         ))}
-        <div style={{ fontSize: 40 }}>지금 몇 명</div>
+        <div style={{ fontSize: 40 }}>지금 가도 될까?</div>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: top.length > 12 ? 84 : 112, lineHeight: 1.15 }}>{top}</div>
           <div style={{ fontSize: 84, lineHeight: 1.25 }}>{bottom}</div>

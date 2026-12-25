@@ -29,7 +29,7 @@ export function stopByKey(key: string): Stop | undefined {
 export const getCrowds = async (): Promise<Crowds> => Object.fromEntries((await getMap()).map((s) => [s.slug, s.crowd]));
 
 /** 처음 보여줄 곳들의 먼지. 늦으면 기다리지 않고 화면이 열린 뒤 받는다. */
-export async function getAir(stops: Stop[]): Promise<Record<string, Air>> {
+export async function getAir(stops: Pick<Stop, 'slug'>[]): Promise<Record<string, Air>> {
   const found: Record<string, Air> = {};
   const all = Promise.all(stops.map(async (s) => {
     const result = await getLive(placeBySlug(s.slug)!);

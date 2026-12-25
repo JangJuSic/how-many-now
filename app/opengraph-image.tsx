@@ -3,7 +3,7 @@ import { fonts, OG_SIZE } from '../lib/og.tsx';
 
 export const size = OG_SIZE;
 export const contentType = 'image/png';
-export const alt = 'AI가 조용하다던 그곳, 지금 몇 명?';
+export const alt = '지금 가도 될까? AI가 조용하다던 그곳, 지금 몇 명?';
 
 const TONES = ['#85a5d1', '#b4c9e6', '#85a5d1', '#5277b0', '#b4c9e6'];
 /** 꾸밈으로 세운 사람. 실제 사람 수가 아니라서 숫자는 붙이지 않는다. */
@@ -15,10 +15,9 @@ export default async function Image() {
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', background: '#fff', color: '#1b2430', position: 'relative', display: 'flex', fontFamily: 'Latin, Korean', fontWeight: 900 }}>
-        <div style={{ position: 'absolute', left: 64, top: 44, fontSize: 36 }}>지금 몇 명</div>
-        <div style={{ position: 'absolute', left: 60, top: 104, display: 'flex', flexDirection: 'column', fontSize: 118, lineHeight: 1.18, letterSpacing: '-0.04em' }}>
-          <span>AI가 조용하다던</span>
-          <span>그곳, 지금 몇 명?</span>
+        <div style={{ position: 'absolute', left: 64, top: 48, fontSize: 44 }}>AI가 조용하다던 그곳, 지금 몇 명?</div>
+        <div style={{ position: 'absolute', left: 60, top: 120, display: 'flex', flexDirection: 'column', fontSize: 150, lineHeight: 1.18, letterSpacing: '-0.04em' }}>
+          <span>지금 가도 될까?</span>
         </div>
         {PEOPLE.map((p, i) => (
           <div key={i} style={{ position: 'absolute', left: p.left, top: p.top, width: 96, height: 142, display: 'flex' }}>

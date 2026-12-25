@@ -50,7 +50,7 @@ export async function GET(req: Request) {
             <span style={{ fontSize: 28 }}>{about(values[i]!)}</span>
           </div>
         ))}
-        <div style={{ position: 'absolute', left: 64, top: 1006, fontSize: 26, color: '#5f6b7c' }}>{`지금 몇 명 how-many-now.vercel.app, 사람 수: 서울시 예측 (${clock(Math.max(...mine.map((c) => c.at)))} 자료)`}</div>
+        <div style={{ position: 'absolute', left: 64, top: 1008, fontSize: 24, color: '#5f6b7c' }}>{`지금 가도 될까? how-many-now.vercel.app, 사람 수: 서울시 예측 (${clock(Math.max(...mine.map((c) => c.at)))} 자료)`}</div>
       </div>
     ),
     { width: 1080, height: 1080, fonts: await fonts(), headers: { 'Cache-Control': 'public, max-age=300' } },

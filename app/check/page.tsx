@@ -18,7 +18,7 @@ export default async function CheckPage() {
   return (
     <>
       <header className="wrap mast">
-        <Link href="/" className="brand">지금 몇 명</Link>
+        <Link href="/" className="brand">지금 가도 될까?</Link>
         <h1>{title}</h1>
         <p>AI에게 받은 추천을 그대로 붙여 넣으세요. 글은 이 화면 안에서만 읽고 어디에도 보내지 않아요.</p>
       </header>

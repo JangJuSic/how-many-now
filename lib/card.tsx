@@ -35,7 +35,7 @@ export async function cardImage({ place, quote, crowd, value, at }: Props) {
         <div style={{ position: 'absolute', left: 64, top: 784, fontSize: 66, letterSpacing: '-0.02em' }}>{`${at === null ? `${clock(crowd.at)}에` : `${hour(at)} 예측`} ${about(value)}`}</div>
         <div style={{ position: 'absolute', left: 64, top: 872, fontSize: 42 }}>{`서울시 단계로 ‘${value.level}’${quote.spot ? `, ${name} 일대` : ''}`}</div>
         <div style={{ position: 'absolute', left: 64, top: 954, width: 952, fontSize: 27, lineHeight: 1.45, color: '#5f6b7c', display: 'flex', flexDirection: 'column' }}>
-          <span>지금 몇 명 how-many-now.vercel.app</span>
+          <span>지금 가도 될까? how-many-now.vercel.app</span>
           <span>{`AI 문장 출처: GenRank.com, 사람 수 출처: 서울시 (${clock(crowd.at)}에 잰 자료)`}</span>
         </div>
       </div>

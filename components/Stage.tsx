@@ -39,7 +39,7 @@ const when = (at: number | null) => (at === null ? '지금' : hour(at));
 const to = (at: number | null) => (at === null ? '지금으로' : `${hour(at)}로`);
 
 /** AI의 말을 그 시각의 사람들이 덮는다. 누르면 한 시간씩 지나가고, 여유로운 때에 말이 읽힌다. */
-export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<string, Crowd>; onNext: () => void }) {
+export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; crowds: Record<string, Crowd>; /** 서버가 먼저 받아 둔 먼지와 날씨 */ air?: Air; onNext: () => void }) {
   const { crowd } = scene;
   const steps = useMemo(() => stepsOf(crowd), [crowd]);
   const [step, setStep] = useState(0);
@@ -47,15 +47,16 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
   const [touched, setTouched] = useState(false);
   const [shown, setShown] = useState(false);
   const meetings = useMeetings();
-  const [air, setAir] = useState<Air>();
+  const [air, setAir] = useState(given);
 
   useEffect(() => {
+    if (given?.at) return;
     let gone = false;
     fetch(`/air/${encodeURIComponent(scene.slug)}`).then((r) => r.json()).then((a: Air) => { if (!gone) setAir(a); }).catch(() => {
       // 못 받으면 먼지 줄만 비운다. 사람 수는 그대로 보인다.
     });
     return () => { gone = true; };
-  }, [scene.slug]);
+  }, [scene.slug, given]);
 
   // 문장을 먼저 읽을 틈을 주고 사람을 들여보낸다.
   useEffect(() => {
@@ -136,6 +137,11 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
         <div><dt>{scene.name === scene.area ? '사람 수' : `${scene.area} 일대`}</dt><dd>{about(value)}</dd></div>
         <div className={LEVEL_CLASS[value.level]}><dt>붐비는 정도</dt><dd>{value.level}</dd></div>
       </dl>
+      {air?.at && (
+        <p className="sky">
+          지금 {air.dust && <>미세먼지 <b>{air.dust.label}</b> {air.dust.value}, </>}{air.fine && <>초미세먼지 <b>{air.fine.label}</b> {air.fine.value}</>}{air.temp !== undefined && <>, <b>{air.temp}도</b></>} <span>({air.at})</span>
+        </p>
+      )}
 
       {steps.length > 1 && (
         <div className="bars mini" role="group" aria-label="시각 고르기">
@@ -196,8 +202,7 @@ export function Stage({ scene, crowds, onNext }: { scene: Scene; crowds: Record<
           <li><Picture src={`/card/${encodeURIComponent(scene.slug)}?word=${encodeURIComponent(claimIn(scene.text, scene.word))}${at === null ? '' : `&at=${at}`}`} /></li>
           <li><a href={mapUrl(scene.name)} target="_blank" rel="noreferrer">가는 길</a></li>
           <li>
-            <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨와 먼지</Link>
-            {air?.fine && <small>{air.dust && `미세먼지 ${air.dust.label} ${air.dust.value}, `}초미세먼지 {air.fine.label} {air.fine.value}{air.temp !== undefined && `, ${air.temp}도`} ({air.at})</small>}
+            <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨와 먼지 자세히</Link>
           </li>
         </ul>
         <p>

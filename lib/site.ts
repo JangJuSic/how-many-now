@@ -1,4 +1,4 @@
-export const SITE_NAME = '지금 몇 명';
+export const SITE_NAME = '지금 가도 될까?';
 
 export const siteUrl = () => {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, '');

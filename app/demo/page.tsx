@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description,
   alternates: { canonical: '/demo' },
   openGraph: {
-    title: `지금 몇 명, ${title}`,
+    title: `지금 가도 될까? ${title}`,
     description,
     url: '/demo',
     images: [{ url: '/demo.jpg', width: 1080, height: 1920 }],
@@ -22,9 +22,9 @@ export default function DemoPage() {
   return (
     <>
       <main className="wrap demo">
-        <Link className="brand" href="/">지금 몇 명</Link>
+        <Link className="brand" href="/">지금 가도 될까?</Link>
         <h1>{title}</h1>
-        <p>데이트나 가족 외출을 앞두고 갈 때와 순서를 정하는 영상이에요. 소리는 없어요.</p>
+        <p>감기나 미세먼지가 걱정되는 날, 데이트나 가족 외출의 시각과 순서를 정하는 영상이에요. 소리는 없어요.</p>
         <video src="/demo.mp4" poster="/demo.jpg" width={1080} height={1920} controls playsInline preload="metadata" />
         <Link className="button" href="/">앱 열기</Link>
         <h2>영상에 나오는 순서</h2>
