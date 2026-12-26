@@ -35,7 +35,7 @@ export function phraseIn(text: string, word: string, limit = 17) {
   return { words: taken, cut: false };
 }
 
-const widthOf = (line: string) => [...line].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.94 : c === ' ' ? 0.26 : /[.,…'’“”]/.test(c) ? 0.32 : 0.62), 0);
+const widthOf = (line: string) => [...line].reduce((sum, c) => sum + (/[가-힣]/.test(c) ? 0.94 : c === ' ' ? 0.26 : c === '…' ? 1 : /[.,'’“”]/.test(c) ? 0.32 : 0.62), 0);
 
 export type Sign = { lines: string[]; /** 글자 크기(그림 너비의 %) */ size: number; /** 글이 차지하는 너비와 높이(%) */ w: number; h: number };
 export const LEADING = 1.14;
