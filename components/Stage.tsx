@@ -1,19 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Air } from '../lib/air.ts';
 import { doorsAt, sayHours } from '../lib/doors.ts';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { overText, phraseIn, signFor, unitOf } from '../lib/cover.ts';
-import { calmAt, calmerNear, claimIn, type Near, nextCalm, stepsOf } from '../lib/stage.ts';
-import { LEVEL, paceOf } from '../lib/tilt.ts';
+import { calmAt, calmerNear, claimIn, type Near, nextCalm, stepsOf, whenTrue } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
 import { Picture } from './Picture.tsx';
 import { Said } from './Said.tsx';
 import { Scene as Says } from './Scene.tsx';
 import { Share } from './Share.tsx';
-import { useTilt } from './tilt.ts';
 import { mapUrl } from './Why.tsx';
 
 export type Scene = {
@@ -44,16 +42,13 @@ const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔:
 const when = (at: number | null) => (at === null ? '지금' : hour(at));
 const to = (at: number | null) => (at === null ? '지금으로' : `${hour(at)}로`);
 
-/** AI의 말을 그 시각의 사람들이 덮는다. 누르면 한 시간씩 지나가고, 휴대폰을 기울여도 시간이 간다. 여유로운 때에 말이 읽힌다. */
+/** AI의 말을 그 시각의 사람들이 덮는다. 누르면 한 시간씩 지나가고, 여유로운 때에 말이 읽힌다. */
 export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; crowds: Record<string, Crowd>; /** 서버가 먼저 받아 둔 먼지와 날씨 */ air?: Air; onNext: () => void }) {
   const { crowd } = scene;
   const steps = useMemo(() => stepsOf(crowd), [crowd]);
   const [step, setStep] = useState(0);
-  const [entered, setEntered] = useState(false);
   const [touched, setTouched] = useState(false);
   const [shown, setShown] = useState(false);
-  /** 사람들이 쏟아진 쪽. 오른쪽이 1, 왼쪽이 -1 */
-  const [lean, setLean] = useState(0);
   const meetings = useMeetings();
   const [air, setAir] = useState(given);
 
@@ -66,12 +61,6 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
     return () => { gone = true; };
   }, [scene.slug, given]);
 
-  // 화면을 연 직후의 흔들림으로 시간이 넘어가지 않게 잠깐 기다린다.
-  useEffect(() => {
-    const timer = setTimeout(() => setEntered(true), 900);
-    return () => clearTimeout(timer);
-  }, []);
-
   // 지금 이미 여유로우면 가장 붐빌 때까지 한 번 흘러갔다 돌아와서, 말이 언제 묻히는지 먼저 보여준다.
   const worst = useMemo(() => {
     if (!calmAt(crowd, null, scene.name)) return 0;
@@ -79,14 +68,14 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
     return max.indexOf(Math.max(...max));
   }, [crowd, steps, scene.name]);
   useEffect(() => {
-    if (touched || shown || !entered || worst === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (touched || shown || worst === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setTimeout(() => {
       if (step < worst) return setStep(step + 1);
       setShown(true);
       setStep(0);
-    }, step === 0 ? 2200 : step === worst ? 3200 : 420);
+    }, step === 0 ? 3100 : step === worst ? 3200 : 420);
     return () => clearTimeout(timer);
-  }, [touched, shown, entered, step, worst]);
+  }, [touched, shown, step, worst]);
 
   // 단추를 누르면 그 시각까지 한 시간씩 지나간다.
   const [goal, setGoal] = useState<number>();
@@ -102,6 +91,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
   const value = crowdAt(crowd, at)!;
   const phrase = useMemo(() => phraseIn(scene.text, scene.word), [scene.text, scene.word]);
   const unit = useMemo(() => unitOf(crowd, overText(signFor(phrase))), [crowd, phrase]);
+  const claim = useMemo(() => whenTrue(crowd, scene.name), [crowd, scene.name]);
   const calm = calmAt(crowd, at, scene.name);
   const doors = doorsAt(scene.name, at ?? crowd.at);
   const calmStep = nextCalm(crowd, step, scene.name);
@@ -119,30 +109,8 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
     if (calmAt(crowd, steps[n], scene.name) && !calm) navigator.vibrate?.(12);
     setTouched(true);
     setGoal(undefined);
-    setLean(Math.sign(n - step));
     setStep(n);
   };
-
-  const floor = useRef<HTMLDivElement>(null);
-  // 바로 든 적이 있어야 기울인 것으로 친다. 옆으로 누워서 볼 때 시간이 저절로 가지 않게 한다.
-  const ready = useRef(false);
-  const moved = useRef(0);
-  const [tilted, setTilted] = useState(false);
-  const tilt = useTilt(floor, (roll) => {
-    if (Math.abs(roll) < LEVEL) { ready.current = true; return; }
-    if (!ready.current || !entered) return;
-    const way = Math.sign(roll);
-    const n = step + way;
-    if (n < 0 || n >= steps.length) return;
-    setLean(way);
-    const pace = paceOf(roll);
-    if (pace === undefined || performance.now() - moved.current < pace) return;
-    moved.current = performance.now();
-    setTilted(true);
-    go(n);
-    // 여유로운 때에 닿으면 멈춘다. 휴대폰을 바로 세웠다가 다시 기울이면 더 간다.
-    if (!calm && calmAt(crowd, steps[n], scene.name)) ready.current = false;
-  });
   // 그림 어디를 눌러도 다음 시각으로 간다. 마지막 시각에서는 지금으로 돌아온다.
   const next = (step + 1) % steps.length;
   const previewing = !touched && !shown && step > 0;
@@ -151,19 +119,18 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
     <article className="stage">
       <header>
         <h2>{scene.name}{doors.state === 'closed' && <small> {at === null ? '지금' : hour(at)} 문 닫음 ({doors.dayOff ? '이날 쉬어요' : sayHours(doors)})</small>}</h2>
-        <p className="told">AI의 말 “{phrase.words.join(' ')}{phrase.cut && '…'}”</p>
         <p>출처: <a className="src" href={scene.questionUrl}>GenRank.com “{scene.source}” 질문</a> <span className="wk">({scene.week})</span></p>
+        <p className="told">AI의 말 “{phrase.words.join(' ')}{phrase.cut && '…'}”</p>
+        <p className="when"><span>{claim[0]}</span> <span>{claim[1]}</span></p>
       </header>
-      <div className="floor" ref={floor}>
-        <Says text={scene.text} word={scene.word} crowd={crowd} at={at} lean={lean} />
+      <div className="floor">
+        <Says text={scene.text} word={scene.word} crowd={crowd} at={at} />
         {steps.length > 1 && (
           <>
             <button type="button" className="next" onClick={() => go(next)}>
               <span>{previewing ? '시간을 미리 돌려 보는 중' : `${to(steps[next])}${next ? ' ›' : ''}`}</span>
             </button>
             {step > 0 && !previewing && <button type="button" className="prev" onClick={() => go(step - 1)}><span>‹ {to(steps[step - 1])}</span></button>}
-            {tilt.state === 'ask' && <button type="button" className="tilt" onClick={tilt.ask}><span>기울여서 시간 넘기기</span></button>}
-            {tilt.state === 'on' && !tilted && <p className="tilt"><span>휴대폰을 옆으로 기울여 보세요</span></p>}
           </>
         )}
       </div>
@@ -180,6 +147,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
         </p>
       )}
 
+      {claim[2] && <p className="tally">{claim[2]}</p>}
       {steps.length > 1 && (
         <div className="bars mini" role="group" aria-label="시각 고르기">
           {steps.map((s, i) => {
@@ -205,7 +173,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
             {at === null ? '지금 여유롭다고 보내기' : `${hour(at)}로 보내기`}
           </Share>
         ) : calmStep >= 0 ? (
-          <button type="button" onClick={() => { setTouched(true); setLean(Math.sign(calmStep - step)); setGoal(calmStep); }}>{calmStep === 0 ? '여유로운 지금 보기' : `여유로운 ${hour(steps[calmStep]!)} 보기`}</button>
+          <button type="button" onClick={() => { setTouched(true); setGoal(calmStep); }}>{calmStep === 0 ? '여유로운 지금 보기' : `여유로운 ${hour(steps[calmStep]!)} 보기`}</button>
         ) : (
           <button type="button" onClick={onNext}>오늘은 여유로운 때가 없어요. 다른 곳 보기</button>
         )}

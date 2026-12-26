@@ -1,5 +1,5 @@
-import { goodToGo } from './doors.ts';
-import { crowdAt, levelRank, type Crowd, type Level, type Range } from './crowd.ts';
+import { doorsAt, goodToGo } from './doors.ts';
+import { crowdAt, hour, levelRank, type Crowd, type Level, type Range } from './crowd.ts';
 
 export const COLS = 13;
 export const ROWS = 11;
@@ -47,6 +47,23 @@ export function nextCalm(crowd: Crowd, i: number, name: string) {
   const steps = stepsOf(crowd);
   const after = steps.findIndex((at, n) => n > i && calmAt(crowd, at, name));
   return after >= 0 ? after : steps.findIndex((at) => calmAt(crowd, at, name));
+}
+
+/** AI의 "여유롭다"는 말이 언제 맞는지. 지금, 바뀌는 때, 센 시간의 차례다. '여유' 단계이고 문이 열린 시간만 맞는 때로 센다. */
+export function whenTrue(crowd: Crowd, name: string): string[] {
+  const now = calmAt(crowd, null, name);
+  const later = crowd.forecast.map((f) => ({ at: f.at, calm: calmAt(crowd, f.at, name) }));
+  const count = later.filter((f) => f.calm).length;
+  const turn = later.find((f) => f.calm !== now)?.at;
+  const doors = doorsAt(name, crowd.at).state;
+  const first = now ? '지금은 맞는 말이에요.' : crowd.level !== '여유' ? '지금은 아니에요.' : doors === 'closed' ? '지금은 들어갈 수 없어요.' : '지금 여는지는 확인하지 못했어요.';
+  if (!later.length) return [first];
+  const day = (at: number) => Math.floor((at + 9 * 3600e3) / 86400e3);
+  const from = turn && `${day(turn) > day(crowd.at) ? '내일 ' : ''}${hour(turn)}부터`;
+  const next = !turn
+    ? (now ? `${later.length}시간 뒤에도 맞아요.` : `${later.length}시간 안에는 맞는 때가 없어요.`)
+    : !now ? `${from} 맞아요.` : crowdAt(crowd, turn)!.level === '여유' ? `${from}는 문 여는지 보세요.` : `${from}는 아니에요.`;
+  return [first, next, `${later.length}시간 중 ${doors === 'free' ? '여유로운' : '열려 있고 여유로운'} 때는 ${count}시간 (서울시 예측)`];
 }
 
 /** 문장에서 조용하다고 말한 어절. 무대 가운데에 크게 세운다. */

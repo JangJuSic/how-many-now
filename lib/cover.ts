@@ -111,14 +111,3 @@ export function stepAside(now: Standing, seats: Set<number>): Standing {
   for (const seat of open) next[away.pop()!] = seat;
   return next;
 }
-
-/** 오른쪽으로 쏟아졌을 때 사람마다 쌓이는 자리. 오른쪽 아래로 갈수록 높이 쌓이고, 글자는 가리지 않는다. */
-export function pileFor(sign: Sign): Seat[] {
-  return Array.from({ length: SEATS }, (_, who) => {
-    // 오른쪽에 더 많이 몰린다.
-    const x = 22 + 78 * noise(who + 1300) ** 0.6;
-    const under = Math.abs(x - 50) < sign.w / 2 + BODY.w / 2 ? 50 + sign.h / 2 + BODY.h : 0;
-    const top = Math.max(118 - 0.42 * x, under);
-    return { x, y: top + Math.max(0, 106 - top) * noise(who + 1700) };
-  });
-}

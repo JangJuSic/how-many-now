@@ -12,9 +12,8 @@ import { quietQuotes } from '../lib/quotes.ts';
 import { collect, entityUrl, readWeek } from '../lib/answers.ts';
 import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
 import { alarmFile } from '../lib/alarm.ts';
-import { NOBODY, overText, phraseIn, pileFor, BODY, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
-import { paceOf, rollOf } from '../lib/tilt.ts';
-import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
+import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
+import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor, whenTrue } from '../lib/stage.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-24T06:33:00+09:00');
@@ -342,24 +341,15 @@ test('GenRank 장소 링크는 열리는 것을 확인한 쪽으로만 보낸다
   assert.equal(entityUrl('constructor'), undefined);
 });
 
-test('휴대폰을 어떻게 들었든 옆으로 기운 정도만 잰다', () => {
-  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.01, `${a} ${b}`);
-  near(rollOf(0, 20), 20);
-  near(rollOf(50, 0), 0);
-  near(rollOf(89.9, 45), Math.asin(Math.cos(89.9 * Math.PI / 180) * Math.sin(Math.PI / 4)) * 180 / Math.PI);
-  // 가로로 돌려 들면 앞뒤 값이 옆 기울기가 된다
-  near(Math.abs(rollOf(20, 0, 90)), 20);
-  near(rollOf(20, 0, 90), -rollOf(20, 0, 270));
-  assert.equal(paceOf(10), undefined);
-  assert.ok(paceOf(-40)! < paceOf(-20)!);
-});
-
-test('쏟아진 사람은 글자를 가리지 않는다', () => {
-  for (const [text, word] of [['여유롭게 시간을 보내기 좋습니다.', '여유롭'], ['조용하고 차분한 산책 데이트에 적합합니다.', '조용']]) {
-    const sign = signFor(phraseIn(text, word));
-    for (const { x, y } of pileFor(sign)) {
-      if (Math.abs(x - 50) < sign.w / 2) assert.ok(y - BODY.h >= 50 + sign.h / 2 - 0.01);
-      assert.ok(x >= 0 && x <= 100 && y - BODY.h < 100);
-    }
-  }
+test("AI의 말이 언제 맞는지는 '여유'인 시간만 센다", () => {
+  const at = Date.parse('2026-12-24T17:00:00+09:00');
+  const crowd = (now: Level, ...rest: Level[]) => ({ min: 1, max: 2, level: now, at, forecast: rest.map((level, i) => ({ min: 1, max: 2, level, at: at + (i + 1) * 3600e3 })) });
+  assert.deepEqual(whenTrue(crowd('붐빔', '보통', '여유', '여유', '보통'), '이태원'), ['지금은 아니에요.', '오후 7시부터 맞아요.', '4시간 중 여유로운 때는 2시간 (서울시 예측)']);
+  assert.deepEqual(whenTrue(crowd('여유', '여유', '붐빔'), '이태원').slice(0, 2), ['지금은 맞는 말이에요.', '오후 7시부터는 아니에요.']);
+  assert.equal(whenTrue(crowd('붐빔', '보통'), '이태원')[1], '1시간 안에는 맞는 때가 없어요.');
+  assert.equal(whenTrue(crowd('붐빔', ...Array<Level>(6).fill('보통'), '여유'), '이태원')[1], '내일 오전 12시부터 맞아요.');
+  assert.deepEqual(whenTrue(crowd('여유'), '이태원'), ['지금은 맞는 말이에요.']);
+  // 문 닫은 곳은 사람이 적어도 맞는 때로 세지 않는다
+  const night = { ...crowd('여유', '여유'), at: Date.parse('2026-12-24T23:00:00+09:00') };
+  assert.equal(whenTrue({ ...night, forecast: [{ ...night.forecast[0], at: night.at + 3600e3 }] }, '국립중앙박물관')[0], '지금은 들어갈 수 없어요.');
 });
