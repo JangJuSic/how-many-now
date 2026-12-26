@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Air } from '../lib/air.ts';
 import { doorsAt, sayHours } from '../lib/doors.ts';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
-import { overText, phraseIn, signFor, unitOf } from '../lib/cover.ts';
+import { missingIn, overText, phraseIn, signFor, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, type Near, nextCalm, stepsOf } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
 import { Picture } from './Picture.tsx';
@@ -60,7 +60,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
 
   // 문장을 먼저 읽을 틈을 주고 사람을 들여보낸다.
   useEffect(() => {
-    const timer = setTimeout(() => setEntered(true), 900);
+    const timer = setTimeout(() => setEntered(true), 1500);
     return () => clearTimeout(timer);
   }, []);
 
@@ -185,7 +185,8 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
           </a>
         )}
       </div>
-      <p className="answer"><span>“<a className="src" href={scene.questionUrl}>{scene.asked}</a>”라고 물었을 때 {scene.ai}의 답</span><br />“<Said scene={scene} />”</p>
+      <p className="answer"><span>“<a className="src" href={scene.questionUrl}>{scene.asked}</a>”라고 물었을 때 {scene.ai}의 답</span><br />“<Said scene={scene} missing={missingIn(value)} />”</p>
+      <div className="pass"><Picture src={`/card/${encodeURIComponent(scene.slug)}?word=${encodeURIComponent(claimIn(scene.text, scene.word))}${at === null ? '' : `&at=${at}`}`} /></div>
       <details className="extra">
         <summary>더 보기</summary>
         <ul>
@@ -203,7 +204,6 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
               </Share>
             </li>
           )}
-          <li><Picture src={`/card/${encodeURIComponent(scene.slug)}?word=${encodeURIComponent(claimIn(scene.text, scene.word))}${at === null ? '' : `&at=${at}`}`} /></li>
           <li><a href={mapUrl(scene.name)} target="_blank" rel="noreferrer">가는 길</a></li>
           <li>
             <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨와 먼지 자세히</Link>

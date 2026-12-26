@@ -182,7 +182,7 @@ ul { list-style: none; margin: 0; padding: 0; }
   .explorer .wrap, .search.wrap { max-width: 760px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  * { transition: none !important; animation-duration: .01s !important; }
 }
 
 .demo { padding-block: 14px 28px; }
@@ -228,6 +228,10 @@ ul { list-style: none; margin: 0; padding: 0; }
 .says { container-type: inline-size; position: relative; aspect-ratio: 1; overflow: hidden; display: grid; place-items: center; }
 .says p { font-weight: 800; letter-spacing: -.04em; text-align: center; white-space: nowrap; }
 .says span { display: block; }
+/* AI의 말에 빠진 사람 수. 사람들보다 앞에 두어 언제나 읽힌다. */
+.says b { position: absolute; z-index: 150; padding: .5cqw 2.6cqw 1cqw; border-radius: 1.4cqw; background: var(--l3); color: #fff; font-size: 8.6cqw; font-weight: 800; line-height: 1.25; letter-spacing: -.04em; white-space: nowrap; transform: rotate(-3deg); transform-origin: 0 100%; box-shadow: 0 0 0 .5cqw #fff; animation: put .45s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes put { from { transform: translateY(-16cqw) rotate(-14deg); opacity: 0; } }
+ins { padding: 1px 6px 2px; border-radius: 4px; background: var(--l3); color: #fff; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .says i { position: absolute; left: 0; top: 0; transition: transform .7s cubic-bezier(.3, .7, .3, 1), opacity .5s; }
 .says i.out { opacity: 0; }
 .says i::before, .says i::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); background: var(--l2); box-shadow: 0 0 0 .4cqw #fff; }
@@ -312,6 +316,11 @@ a.src, .places tbody a.src, .answer a.src { color: var(--ink); font-weight: 700;
 .sky { padding: 7px 14px 0; font-size: clamp(12.5px, 3.5vw, 15px); letter-spacing: -.02em; color: var(--soft); }
 .sky b { color: var(--ink); }
 .sky span { display: block; }
+.pass { margin: 4px 14px 0; font-size: 15px; }
+/* 문 닫은 때는 까닭을 한 줄로 먼저 알린다. */
+.reading > .shut { grid-column: 1 / -1; order: -1; display: flex; align-items: baseline; justify-content: center; flex-direction: row-reverse; gap: 8px; padding: 6px 14px; border-left: 0; border-bottom: 1px solid var(--line); background: var(--shut); }
+.reading > .shut + div { border-left: 1px solid var(--line); }
+.reading > .shut dd { font-size: 16px; }
 .reading > div { padding: 8px 4px 9px; text-align: center; min-width: 0; }
 .reading > div + div { border-left: 1px solid var(--line); }
 .reading dt { font-size: 13px; color: var(--soft); }

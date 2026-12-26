@@ -18,5 +18,5 @@ export function Picture({ src }: { src: string }) {
       setNote(e instanceof Error && e.name === 'AbortError' ? '' : '그림을 못 만들었어요');
     }
   };
-  return <button type="button" onClick={send}>{note || '그림으로 보내기'}</button>;
+  return <button type="button" className="plain" onClick={send}>{note || '이 말을 그림으로 보내기'}</button>;
 }

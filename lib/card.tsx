@@ -3,6 +3,7 @@ import { about, clock, hour, type Crowd, type Level, type Range } from './crowd.
 import { fonts } from './og.tsx';
 import type { Said } from './answers.ts';
 import type { Place } from './places.ts';
+import { missingIn } from './cover.ts';
 import { shortName } from './search.ts';
 import { claimIn, figures, SLOTS_AT, standing, unitFor } from './stage.ts';
 
@@ -14,6 +15,7 @@ type Props = { place: Place; quote: Said; crowd: Crowd; value: Range & { level: 
 
 export async function cardImage({ place, quote, crowd, value, at }: Props) {
   const here = standing(value.level, figures(value, unitFor(crowd)));
+  const missing = missingIn(value);
   const claim = claimIn(quote.text, quote.word);
   const name = shortName(place);
   return new ImageResponse(
@@ -31,6 +33,7 @@ export async function cardImage({ place, quote, crowd, value, at }: Props) {
               <div style={{ position: 'absolute', left: 12, top: 0, width: 42, height: 42, borderRadius: 42, background: TONES[i % 5], border: '3px solid #fff' }} />
             </div>
           ))}
+          {missing && <div style={{ position: 'absolute', left: 40, top: 40, padding: '6px 26px 12px', borderRadius: 14, background: '#5277b0', color: '#fff', border: '5px solid #fff', fontSize: 78, letterSpacing: '-0.04em', transform: 'rotate(-3deg)' }}>{missing}</div>}
         </div>
         <div style={{ position: 'absolute', left: 64, top: 784, fontSize: 66, letterSpacing: '-0.02em' }}>{`${at === null ? `${clock(crowd.at)}에` : `${hour(at)} 예측`} ${about(value)}`}</div>
         <div style={{ position: 'absolute', left: 64, top: 872, fontSize: 42 }}>{`서울시 단계로 ‘${value.level}’${quote.spot ? `, ${name} 일대` : ''}`}</div>

@@ -1,4 +1,4 @@
-import { crowdAt, type Crowd, type Level } from './crowd.ts';
+import { about, crowdAt, type Crowd, type Level, type Range } from './crowd.ts';
 import { stepsOf } from './stage.ts';
 
 /** 정사각형 그림의 자리. 한 줄에 15명씩 15줄 */
@@ -40,6 +40,9 @@ const widthOf = (line: string) => [...line].reduce((sum, c) => sum + (/[가-힣]
 export type Sign = { lines: string[]; /** 글자 크기(그림 너비의 %) */ size: number; /** 글이 차지하는 너비와 높이(%) */ w: number; h: number };
 export const LEADING = 1.14;
 
+/** AI의 말에 빠진 사람 수. 여유로운 때에는 AI의 말이 맞으니 아무것도 넣지 않는다. */
+export const missingIn = (value: Range & { level: Level }) => (value.level === '여유' ? '' : value.min ? `${about(value)}과 함께` : '');
+
 /** 너비 80%, 높이 48% 안에 글자가 가장 크게 들어가도록 줄을 나눈다. */
 export function signFor({ words, cut }: { words: string[]; cut: boolean }): Sign {
   const all = cut ? [...words.slice(0, -1), `${words.at(-1)}…`] : words;
@@ -70,7 +73,7 @@ export function unitOf(crowd: Crowd, over: boolean[]) {
 }
 
 /** 단계마다 글자 위 자리 가운데 얼마를 채우는지 */
-const COVER: Record<Level, number> = { 여유: 0, 보통: 0.4, '약간 붐빔': 0.8, 붐빔: 1 };
+const COVER: Record<Level, number> = { 여유: 0, 보통: 0.2, '약간 붐빔': 0.4, 붐빔: 0.6 };
 
 const edgeFirst = (i: number) => Math.max(Math.abs(SEAT_AT[i].x - 50), Math.abs(SEAT_AT[i].y - 50)) + noise(i + 900) * 8;
 
