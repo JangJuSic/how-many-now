@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { askedText, entityUrl, questionUrl, weekName } from '../lib/answers.ts';
+import { askedShort, askedText, entityUrl, questionUrl, weekName } from '../lib/answers.ts';
 import { crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { isBusy } from '../lib/findings.ts';
 import { getAir } from '../lib/outing.ts';
@@ -26,7 +26,7 @@ export async function QuietHome({ home }: { home?: boolean }) {
       const area = shortName(place);
       return [{
         id: `${i}`, slug: slugOf(place), name: s.spot ?? area, area, text: s.text, word: s.word, ai: s.ai,
-        will: isBusy(peakOf(crowd).level), asked: askedText(s.asked), week: weekName(s.week), questionUrl: questionUrl(s.asked), entityUrl: s.entity && entityUrl(s.entity), crowd,
+        will: isBusy(peakOf(crowd).level), asked: askedText(s.asked), source: askedShort(s.asked), week: weekName(s.week), questionUrl: questionUrl(s.asked), entityUrl: s.entity ? entityUrl(s.entity) : undefined, crowd,
         near: nearbyFun(place, 20).filter((n) => n.km <= 4 && crowds[slugOf(n.place)]).map((n) => ({ slug: slugOf(n.place), name: shortName(n.place), km: n.km })),
       }];
     })

@@ -27,7 +27,7 @@ export function HomeView() {
             {ASKED.map((q) => (
               <li key={q.slug}>
                 <Link href={`/ask/${q.slug}`} prefetch={false}>{q.text}</Link>
-                <a href={questionUrl(q.slug)}>GenRank.com 원문</a>
+                <a href={questionUrl(q.slug)}>GenRank.com “{q.short}”</a>
               </li>
             ))}
           </ul>

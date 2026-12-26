@@ -41,7 +41,7 @@ export function Quiet({ scenes, crowds, news, worst, headline, home, air }: { sc
                 <tr key={s.id} className={home && !all && row >= 4 ? 'wide' : undefined} hidden={!all && row >= short} aria-current={s.slug === scenes[i].slug || undefined}>
                   <th scope="row">
                     <button type="button" onClick={() => show(n)}>{s.name}{s.name !== s.area && <small>{s.area} 일대</small>}</button>
-                    <a className="src" href={s.questionUrl}>GenRank.com 원문 <span className="wk">({s.week})</span></a>
+                    <a className="src" href={s.questionUrl}>GenRank.com “{s.source}”</a> <span className="wk">({s.week})</span>
                   </th>
                   <Cell value={s.crowd} />
                   {then ? <Cell value={then} /> : <td>모름</td>}

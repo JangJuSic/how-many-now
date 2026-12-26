@@ -290,7 +290,7 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .wk { white-space: nowrap; }
 /* 원문 링크는 어디서나 같은 모양이다. */
 a.src, .places tbody a.src, .answer a.src { color: var(--ink); font-weight: 700; text-decoration: underline 1.5px var(--l3); text-underline-offset: 3px; }
-.src .wk { font-weight: 400; color: var(--soft); }
+.src .wk, .places .wk { white-space: nowrap; font-size: 13px; font-weight: 400; color: var(--soft); }
 .news { font-size: 14px; color: var(--soft); }
 .rows .why a > .wk { flex: none; margin-left: 4px; }
 .kept .row > span:first-child { flex: 1; min-width: 0; }

@@ -25,6 +25,8 @@ export type Scene = {
   word: string;
   ai: string;
   asked: string;
+  /** 질문의 짧은 이름 */
+  source: string;
   week: string;
   questionUrl: string;
   entityUrl?: string;
@@ -120,7 +122,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
     <article className="stage">
       <header>
         <h2>{scene.name}</h2>
-        <p>출처: <a className="src" href={scene.questionUrl}>GenRank.com 원문</a> <span className="wk">({scene.week})</span></p>
+        <p>출처: <a className="src" href={scene.questionUrl}>GenRank.com “{scene.source}” 질문</a> <span className="wk">({scene.week})</span></p>
       </header>
       <div className="floor">
         <Says text={scene.text} word={scene.word} crowd={crowd} at={at} entered={entered} />
@@ -185,7 +187,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
           </a>
         )}
       </div>
-      <p className="answer"><span>“<a className="src" href={scene.questionUrl}>{scene.asked}</a>”라고 물었을 때 {scene.ai}의 답</span><br />“<Said scene={scene} />”</p>
+      <p className="answer"><span>“<a className="src" href={scene.questionUrl}>{scene.asked}</a>”라고 물었을 때 {scene.ai}의 답</span><br />“<Said scene={scene} />”{scene.entityUrl && <><br /><span><a className="src" href={scene.entityUrl}>GenRank.com에서 {scene.name} 더 보기</a></span></>}</p>
       <details className="extra">
         <summary>더 보기</summary>
         <ul>

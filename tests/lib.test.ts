@@ -9,7 +9,7 @@ import { busyByHour, mentioned, missedByAi } from '../lib/findings.ts';
 import type { Crowd, Level } from '../lib/crowd.ts';
 import { PLACES } from '../lib/places.ts';
 import { quietQuotes } from '../lib/quotes.ts';
-import { collect, readWeek } from '../lib/answers.ts';
+import { collect, entityUrl, readWeek } from '../lib/answers.ts';
 import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
 import { alarmFile } from '../lib/alarm.ts';
 import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
@@ -333,4 +333,10 @@ test('칸을 누르면 그곳에 가는 시각이 바뀌고 순서는 이른 시
   assert.deepEqual(visitAt([0, 1, 2], [a, b, c], 0, c), { order: [2, 1, 0], times: [a, b, c] });
   // 이미 그 시각이면 그대로다
   assert.deepEqual(visitAt([2, 1, 0], [a, b, c], 1, b), { order: [2, 1, 0], times: [a, b, c] });
+});
+
+test('GenRank 장소 링크는 열리는 것을 확인한 쪽으로만 보낸다', () => {
+  assert.equal(decodeURIComponent(entityUrl('더현대-서울')!), 'https://www.genrank.com/ko-kr/e/여의도-더현대-서울');
+  assert.equal(entityUrl('반포대교-달빛무지개분수'), undefined);
+  assert.equal(entityUrl('constructor'), undefined);
 });
