@@ -31,6 +31,7 @@ export function Quiet({ scenes, crowds, news, worst, headline, home, air }: { sc
       </div>
       <section className={home ? 'beside' : 'wrap list'}>
         {!home && headline}
+        <p className="news">{news}</p>
         <table className="places">
           <thead><tr><th scope="col">장소</th><th scope="col">지금<small>{clock(firsts[0].s.crowd.at)}</small></th><th scope="col">{worst === null ? '예측' : hour(worst)}<small>예측</small></th></tr></thead>
           <tbody>
@@ -40,7 +41,7 @@ export function Quiet({ scenes, crowds, news, worst, headline, home, air }: { sc
                 <tr key={s.id} className={home && !all && row >= 4 ? 'wide' : undefined} hidden={!all && row >= short} aria-current={s.slug === scenes[i].slug || undefined}>
                   <th scope="row">
                     <button type="button" onClick={() => show(n)}>{s.name}{s.name !== s.area && <small>{s.area} 일대</small>}</button>
-                    <a href={s.questionUrl}>GenRank.com 원문 <span className="wk">({s.week})</span></a>
+                    <a className="src" href={s.questionUrl}>GenRank.com 원문 <span className="wk">({s.week})</span></a>
                   </th>
                   <Cell value={s.crowd} />
                   {then ? <Cell value={then} /> : <td>모름</td>}
@@ -50,7 +51,6 @@ export function Quiet({ scenes, crowds, news, worst, headline, home, air }: { sc
           </tbody>
         </table>
         {!all && firsts.length > (home ? 4 : short) && <button type="button" className={firsts.length > short ? 'plain' : 'plain narrow'} onClick={() => setAll(true)}>{firsts.length}곳 모두 보기</button>}
-        <p className="more">장소를 누르면 그림이 그곳으로 바뀌어요. {news}</p>
       </section>
     </div>
   );

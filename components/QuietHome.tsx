@@ -62,13 +62,13 @@ export async function QuietHome({ home }: { home?: boolean }) {
   const next = new Date(Date.parse(`${latest}T00:00:00Z`) + 7 * 86400e3).toISOString().slice(0, 10);
   // 새 주는 보통 일요일에 시작한다. 열흘이 넘도록 새 답이 없으면 못 받은 것으로 보고 그대로 알린다.
   const late = Date.now() - Date.parse(`${next}T00:00:00Z`) > 3 * 86400e3;
-  const news = late ? `새 AI 답을 아직 못 받았어요. ${weekName(latest)}에 받아 둔 답을 보여드려요.` : `${weekName(latest)}에 새로 나온 문장이 ${found!.fresh}개예요. 다음 답은 ${weekName(next)}에 들어와요.`;
+  const news = late ? `새 AI 답을 아직 못 받았어요. ${weekName(latest)}에 받아 둔 답을 보여드려요.` : `새로 나온 말 ${found!.fresh}개 (${weekName(latest)}). 다음 답은 ${weekName(next)}에 와요.`;
 
   return (
     <>
       {home && <Meetings crowds={crowds} now={Date.now()} />}
       <Quiet home={home} air={(await getAir(scenes.slice(0, 1)))[scenes[0].slug]} scenes={scenes} crowds={crowds} news={news} worst={worst} headline={
-        <h2>AI가 조용하다던 {known}곳 중 {worst === null ? '지금' : `${hour(worst).replace(' ', '\u00a0')}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</h2>
+        <h2><span>AI가 조용하다던 {known}곳 중</span> <span>{worst === null ? '지금' : `${hour(worst).replace(' ', '\u00a0')}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</span></h2>
       } />
       <details className="wrap fold">
         <summary>이렇게 셌어요</summary>

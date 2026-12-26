@@ -170,7 +170,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
       <div className="look">
         <h2 aria-live="polite">{title}</h2>
         {answer && !own && (
-          <p className="source">장소 출처: <a href={answer.url}>GenRank.com 원문</a> ({answer.week})</p>
+          <p className="source">장소 출처: <a className="src" href={answer.url}>GenRank.com 원문</a> ({answer.week})</p>
         )}
         {!better && closed.length > 0 && <p className="source">이 시각에는 순서를 바꿔도 문 연 때에 다 갈 수 없어요. 시각이나 갈 곳을 바꿔 보세요.</p>}
         {better && <div className="actions"><button type="button" onClick={() => setOrder(best.order)}>{closed.length && best.counts[0] < counts[0] ? '문 연 때 가는 순서로 바꾸기' : '덜 붐비는 순서로 바꾸기'}</button></div>}
