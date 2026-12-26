@@ -1,10 +1,9 @@
 import Link from 'next/link';
-import { askedShort, askedText, entityUrl, questionUrl, weekName } from '../lib/answers.ts';
+import { askedShort, askedText, entityUrl, newsOf, questionUrl, weekName } from '../lib/answers.ts';
 import { crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { doorsAt } from '../lib/doors.ts';
 import { isBusy } from '../lib/findings.ts';
 import { getAir } from '../lib/outing.ts';
-import { newsOf } from '../lib/issue.ts';
 import { getSaid } from '../lib/said.ts';
 import { PLACES } from '../lib/places.ts';
 import { nearbyFun, shortName, slugOf } from '../lib/search.ts';

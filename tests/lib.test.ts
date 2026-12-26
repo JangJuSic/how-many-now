@@ -2,7 +2,9 @@ import { bestOrder, betterStart, compare, countLevels, firstChange, levelsIn, sc
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { about, parseLive, people, clock } from '../lib/crowd.ts';
+import { about, LEVELS, parseLive, people, clock } from '../lib/crowd.ts';
+import { calmerOrder, findingOf, firstTrip, fitTrip, moveVisit, packCrowds, readTrip, sayAt, signOf, slotsOf, tripQuery, valueAt, type Board } from '../lib/board.ts';
+import { findSpots, pathOf, spotByPath, spotOf, SPOTS, spotSaid } from '../lib/spots.ts';
 import { exactMatch, nearbyFun, partialMatches, placeBySlug, slugOf } from '../lib/search.ts';
 import { countPicks, weekLabel } from '../lib/questions.ts';
 import { busyByHour, mentioned, missedByAi } from '../lib/findings.ts';
@@ -420,4 +422,98 @@ test('시각별 날씨를 읽고, 모르는 값은 뺀다', () => {
 test('긴 답은 그 말의 앞뒤만 남긴다', () => {
   assert.deepEqual(clip('설명이 있고 붐비지 않아 여유롭게 관람 가능하며, 시설도 좋음.', '붐비지 않아'), { before: '…', tail: '여유롭게 관람 가능하며…' });
   assert.deepEqual(clip('조용한 산책로.', '조용한'), { before: '', tail: '산책로' });
+});
+
+const HOUR = 3600e3;
+const at = (text: string) => Date.parse(`2026-12-28T${text}:00+09:00`);
+/** 월요일의 자료. levels의 첫 글자는 지금, 나머지는 다음 정시부터의 예측이다. */
+const boardAt = (now: string, places: Record<string, string>): Board => {
+  const from = Math.floor(at(now) / HOUR) * HOUR + HOUR;
+  const crowds = Object.fromEntries(Object.entries(places).map(([name, levels]) => {
+    const row = [...levels].map((l, i) => ({ level: LEVELS[Number(l)], min: 100 * i, max: 100 * (i + 1) }));
+    return [spotOf(name)!.slug, { ...row[0], at: at(now), forecast: row.slice(1).map((v, i) => ({ ...v, at: from + i * HOUR })) }];
+  }));
+  return { now: at(now), ...packCrowds(crowds, at(now)), airs: {}, told: {} };
+};
+
+test('고를 수 있는 141곳의 이름과 주소가 겹치지 않는다', () => {
+  assert.equal(SPOTS.length, 141);
+  assert.equal(new Set(SPOTS.map((s) => s.name)).size, 141);
+  assert.equal(new Set(SPOTS.map((s) => s.slug)).size, 121);
+  for (const s of SPOTS) assert.equal(spotByPath(decodeURIComponent(pathOf(s)).replace('/fix/', '')), s);
+  assert.equal(spotByPath('서울숲공원')?.name, '서울숲');
+  assert.equal(spotByPath('없는곳'), undefined);
+});
+
+test('다른 이름, 첫소리, 치는 도중의 한글로 장소를 찾는다', () => {
+  const first = (q: string) => findSpots(q)[0]?.name;
+  assert.equal(first('경복궁'), '경복궁');
+  assert.equal(first('ㄱㅂㄱ'), '경복궁');
+  assert.equal(first('경보'), '경복궁');
+  assert.equal(first('남산타워'), 'N서울타워');
+  assert.equal(first('강ㄴ'), findSpots('강')[0].name);
+  assert.deepEqual(findSpots('부산'), []);
+  assert.deepEqual(findSpots('  '), []);
+});
+
+test('AI가 구역의 다른 곳을 말한 문장은 이곳의 말로 쓰지 않는다', () => {
+  const said = (place: string, name: string, spot?: string) => spotSaid({ place, said: name, spot })?.name;
+  assert.equal(said('국립중앙박물관·용산가족공원', '국립중앙박물관'), '국립중앙박물관');
+  assert.equal(said('국립중앙박물관·용산가족공원', '용산가족공원'), undefined);
+  assert.equal(said('강남 MICE 관광특구', '별마당 도서관', '별마당 도서관'), '별마당 도서관');
+  assert.equal(said('남산공원', '남산타워', '남산타워'), 'N서울타워');
+  assert.equal(said('이태원 관광특구', '이태원'), '이태원');
+});
+
+test('안내판은 여유가 끝나는 시각, 다시 여유로워지는 시각, 문 닫은 때를 말한다', () => {
+  const board = boardAt('10:20', { 연남동: '000123000', 이태원: '320000000', 덕수궁: '000000000' });
+  const sign = (name: string, t = 0) => signOf(board, spotOf(name)!, t);
+  assert.deepEqual([sign('연남동').until, sign('연남동').small], [at('13:00'), '까지 여유']);
+  assert.equal(sign('연남동', at('12:30')).small, '30분 남음');
+  assert.deepEqual([sign('연남동', at('14:00')).big, sign('연남동', at('14:00')).small], ['약간 붐빔', '오후 4시부터 여유']);
+  assert.deepEqual([sign('이태원').big, sign('이태원').small], ['붐빔', '낮 12시부터 여유']);
+  // 덕수궁은 월요일에 쉰다.
+  assert.deepEqual([sign('덕수궁').big, sign('덕수궁').small], ['문 닫음', '쉬는 날']);
+  assert.equal(sign('서울숲').big, '모름');
+});
+
+test('시각은 지금부터 예측이 끝날 때까지 30분마다 고르고, 30분은 앞 정시의 값이다', () => {
+  const board = boardAt('22:40', { 연남동: '0123' });
+  assert.deepEqual(slotsOf(board).map((t) => sayAt(board, t)), ['지금', '밤 11시', '밤 11시 30분', '밤 12시', '밤 12시 30분', '내일 오전 1시'].map((t) => t.replace('밤 11시', '오후 11시')));
+  assert.equal(valueAt(board, spotOf('연남동')!, at('23:30'))?.level, '보통');
+  assert.equal(valueAt(board, spotOf('연남동')!, at('23:00') + 5 * HOUR), undefined);
+});
+
+test('덜 붐비는 순서는 시각을 두고 장소만 바꾼다', () => {
+  const board = boardAt('09:10', { 연남동: '0000033', 서울숲: '0330000' });
+  const trip = [{ name: '서울숲', at: at('10:00') }, { name: '연남동', at: at('14:00') }];
+  const better = calmerOrder(board, trip)!;
+  assert.deepEqual(better.trip, [{ name: '서울숲', at: at('14:00') }, { name: '연남동', at: at('10:00') }]);
+  assert.deepEqual([better.level, better.from, better.to], ['붐빔', 2, 0]);
+  assert.equal(calmerOrder(board, better.trip), undefined);
+});
+
+test('같은 시각에 두 곳을 넣으면 맞바꾸고, 지난 시각은 지금으로 옮긴다', () => {
+  const trip = [{ name: '서울숲', at: at('10:00') }, { name: '연남동', at: at('14:00') }];
+  assert.deepEqual(moveVisit(trip, '연남동', at('10:00')).trip.map((v) => v.at), [at('14:00'), at('10:00')]);
+  const board = boardAt('11:10', { 연남동: '0000', 서울숲: '0000' });
+  assert.deepEqual(fitTrip(board, trip).map((v) => v.at), [0, at('14:00')]);
+  assert.deepEqual(fitTrip(board, [{ name: '서울숲', at: at('08:00') }, { name: '연남동', at: at('09:00') }]).map((v) => v.at), [0, at('12:00')]);
+});
+
+test('보낸 순서의 주소를 다시 읽고, 모르는 곳이나 오래된 시각은 읽지 않는다', () => {
+  const board = boardAt('11:10', { 연남동: '0000' });
+  const query = new URLSearchParams(tripQuery(board, [{ name: '연남동', at: at('14:30') }, { name: '더현대 서울', at: at('12:00') }]));
+  assert.deepEqual(readTrip(query.get('p'), query.get('t'), board.now), [{ name: '더현대 서울', at: at('12:00') }, { name: '연남동', at: at('14:30') }]);
+  assert.equal(readTrip('부산', String(at('12:00')), board.now), undefined);
+  assert.equal(readTrip('연남동', String(at('12:00')), board.now + 90 * HOUR), undefined);
+  assert.equal(readTrip(undefined, undefined, board.now), undefined);
+});
+
+test('사람 수가 하나도 없어도 화면의 자료를 만든다', () => {
+  const board: Board = { now: at('11:10'), ...packCrowds({}, at('11:10')), airs: {}, told: {}, state: 'down' };
+  assert.deepEqual(slotsOf(board), [0]);
+  assert.deepEqual(firstTrip(board), []);
+  assert.deepEqual(findingOf(board), { all: 0, busy: 0 });
+  assert.equal(signOf(board, spotOf('경복궁')!, 0).big, '모름');
 });

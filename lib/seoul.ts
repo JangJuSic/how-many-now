@@ -1,5 +1,6 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
+import { airOf, type Air } from './air.ts';
 import { MAX_AGE_MS, parseCrowd, parseLive, type Crowd, type LiveResult } from './crowd.ts';
 import { PLACES, type Place } from './places.ts';
 import { slugOf } from './search.ts';
@@ -45,39 +46,76 @@ export async function getLive(place: Place): Promise<LiveResult> {
 
 export type Spot = { slug: string; crowd: Crowd };
 
-const loadMap = unstable_cache(
-  async (_bucket: number): Promise<Spot[]> => {
-    const waiting = PLACES.filter((p) => p.fun);
-    const total = waiting.length;
-    const spots: Spot[] = [];
-    await Promise.all(
-      Array.from({ length: 24 }, async () => {
-        for (let place = waiting.shift(); place; place = waiting.shift()) {
-          try {
-            const p = (await call('citydata_ppltn', place.name))?.['SeoulRtd.citydata_ppltn']?.[0];
-            const result = p?.AREA_NM === place.name ? parseCrowd(p, Date.now()) : undefined;
-            if (result?.ok) spots.push({ slug: slugOf(place), crowd: result.crowd });
-          } catch (e) {
-            report(place.name, e);
-          }
+/** 121곳을 여럿이 나눠 받는다. 몇 곳이 실패해도 나머지를 쓰고, 절반도 못 받으면 던져서 캐시에 남기지 않는다. */
+async function eachPlace<T>(what: string, workers: number, read: (place: Place) => Promise<T | undefined>): Promise<[string, T][]> {
+  const waiting = [...PLACES];
+  const found: [string, T][] = [];
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      for (let place = waiting.shift(); place; place = waiting.shift()) {
+        try {
+          const value = await read(place);
+          if (value !== undefined) found.push([slugOf(place), value]);
+        } catch (e) {
+          report(place.name, e);
         }
-      }),
-    );
-    if (spots.length < total / 2) throw new Error('지도에 쓸 값이 모자람');
-    return spots.sort((a, b) => a.slug.localeCompare(b.slug));
-  },
-  ['seoul-map'],
-  { revalidate: 1200 },
-);
-
-/** 놀러 가는 곳 전체의 값. 10분에 한 번만 새로 받는다. */
-export async function getMap(): Promise<Spot[]> {
-  if (!process.env.SEOUL_API_KEY) return [];
-  try {
-    const spots = await loadMap(Math.floor(Date.now() / (10 * MINUTE)));
-    return spots.filter((s) => Date.now() - s.crowd.at <= MAX_AGE_MS);
-  } catch (e) {
-    report('map', e);
-    return [];
-  }
+      }
+    }),
+  );
+  if (found.length < PLACES.length / 2) throw new Error(`${what} 값이 모자람`);
+  return found.sort(([a], [b]) => a.localeCompare(b));
 }
+
+const readCrowds = () =>
+  eachPlace('사람 수', 24, async (place): Promise<Crowd | undefined> => {
+    const p = (await call('citydata_ppltn', place.name))?.['SeoulRtd.citydata_ppltn']?.[0];
+    const result = p?.AREA_NM === place.name ? parseCrowd(p, Date.now()) : undefined;
+    return result?.ok ? result.crowd : undefined;
+  });
+const readAirs = () =>
+  eachPlace('날씨', 16, async (place): Promise<Air | undefined> => {
+    const result = parseLive(await call('citydata', place.name), place.name, Date.now());
+    return result.ok ? airOf(result) : undefined;
+  });
+
+/** 같은 서버에서 동시에 두 번 받지 않는다. */
+const once = <T>(read: () => Promise<T>) => {
+  let going: Promise<T> | undefined;
+  return () => (going ??= read().finally(() => { going = undefined; }));
+};
+type Kept<T> = { got: number; list: [string, T][] };
+/**
+ * 받아 둔 값을 먼저 내주고, 10분이 넘었으면 뒤에서 새로 받는다. 그래야 여는 사람이 121곳을 기다리지 않는다.
+ * 다만 받아 둔 지 most분이 넘은 값은 내주지 않고 새로 받은 값을 기다린다.
+ */
+function kept<T>(key: string, most: number, read: () => Promise<[string, T][]>) {
+  const fresh = once(async (): Promise<Kept<T>> => ({ got: Date.now(), list: await read() }));
+  const early = unstable_cache(fresh, [`${key}-early`], { revalidate: 600 });
+  const exact = unstable_cache((_bucket: number) => fresh(), [`${key}-exact`], { revalidate: most * 60 });
+  return async (): Promise<Record<string, T>> => {
+    if (!process.env.SEOUL_API_KEY) return {};
+    try {
+      let found = await early();
+      if (Date.now() - found.got > most * MINUTE) found = await exact(Math.floor(Date.now() / (10 * MINUTE)));
+      return Object.fromEntries(found.list);
+    } catch (e) {
+      report(key, e);
+      return {};
+    }
+  };
+}
+const loadCrowds = kept('seoul-crowds', 25, readCrowds);
+const loadAirs = kept('seoul-airs', 60, readAirs);
+
+/** 121곳의 사람 수. 잰 지 오래된 값은 뺀다. */
+export async function getCrowds(): Promise<Record<string, Crowd>> {
+  const now = Date.now();
+  return Object.fromEntries(Object.entries(await loadCrowds()).filter(([, c]) => now - c.at <= MAX_AGE_MS)
+    .map(([slug, c]) => [slug, { ...c, forecast: c.forecast.filter((f) => f.at > now) }]));
+}
+/** 121곳의 먼지와 날씨 예보 */
+export const getAirs = async (): Promise<Record<string, Air>> => loadAirs();
+
+const FUN = new Set(PLACES.filter((p) => p.fun).map(slugOf));
+/** 놀러 가는 곳만의 값 */
+export const getMap = async (): Promise<Spot[]> => Object.entries(await getCrowds()).flatMap(([slug, crowd]) => (FUN.has(slug) ? [{ slug, crowd }] : []));

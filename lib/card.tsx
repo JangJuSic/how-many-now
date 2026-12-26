@@ -8,7 +8,7 @@ import { claimIn, figures, SLOTS_AT, standing, unitFor } from './stage.ts';
 
 const SIZE = { width: 1080, height: 1080 };
 const STAGE = { top: 250, height: 500 };
-const TONES = ['#85a5d1', '#b4c9e6', '#85a5d1', '#5277b0', '#b4c9e6'];
+const TONES = ['#9ccbab', '#c3e2cd', '#9ccbab', '#73b088', '#c3e2cd'];
 
 type Props = { place: Place; quote: Said; crowd: Crowd; value: Range & { level: Level }; at: number | null };
 

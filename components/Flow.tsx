@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ASKED } from '../lib/answers.ts';
 import type { Air } from '../lib/air.ts';
-import { about, clock, crowdAt, hour, shortHour, levelRank, type Crowd } from '../lib/crowd.ts';
+import { about, clock, crowdAt, hour, shortHour, levelRank } from '../lib/crowd.ts';
 import { CHECKED, doorsAt, sayHours } from '../lib/doors.ts';
 import { band, bestOrder, betterStart, compare, doorsIn, firstChange, kmBetween, levelsIn, planQuery, route, sayLevels, scoreOf, valuesOf, visitAt, type Crowds, type Stop, type Value } from '../lib/flow.ts';
 import type { Answer } from '../lib/outing.ts';
@@ -286,26 +286,5 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
         </details>
       </div>
     </article>
-  );
-}
-
-/** AI 답을 고르면 그 답의 세 곳으로 바뀐다. */
-export function Answers({ answers, ...rest }: { answers: Answer[] } & Omit<Props, 'stops' | 'answer'>) {
-  const [id, setId] = useState(answers[0].id);
-  const answer = answers.find((a) => a.id === id) ?? answers[0];
-  return (
-    <>
-      <p className="which">
-        <label htmlFor="which">다른 장소 보기</label>
-        <select id="which" value={id} onChange={(e) => setId(e.target.value)}>
-          {[...new Set(answers.map((a) => a.asked))].map((asked) => (
-            <optgroup key={asked} label={asked}>
-              {answers.filter((a) => a.asked === asked).map((a) => <option key={a.id} value={a.id}>{a.stops.map((s) => s.name).join(', ')}</option>)}
-            </optgroup>
-          ))}
-        </select>
-      </p>
-      <Flow key={id} {...rest} stops={answer.stops} answer={answer} />
-    </>
   );
 }

@@ -90,3 +90,12 @@ const PLACES: Record<string, string> = {
 export const entityUrl = (slug: string) => (Object.hasOwn(PLACES, slug) ? `https://www.genrank.com/ko-kr/e/${encodeURIComponent(PLACES[slug])}` : undefined);
 /** 2026-12-20 → 12월 20일 주 */
 export const weekName = (week: string) => `${Number(week.slice(5, 7))}월 ${Number(week.slice(8))}일 주`;
+
+/** 새 답이 몇 개 왔고 다음 답이 언제 오는지 */
+export function newsOf(found: Collection) {
+  const latest = found.weeks[0];
+  const next = new Date(Date.parse(`${latest}T00:00:00Z`) + 7 * 86400e3).toISOString().slice(0, 10);
+  // 새 주는 보통 일요일에 시작한다. 열흘이 넘도록 새 답이 없으면 못 받은 것으로 보고 그대로 알린다.
+  const late = Date.now() - Date.parse(`${next}T00:00:00Z`) > 3 * 86400e3;
+  return late ? `새 AI 답을 아직 못 받았어요. ${weekName(latest)}에 받아 둔 답을 보여드려요.` : `새로 나온 말 ${found.fresh}개 (${weekName(latest)}). 다음 답은 ${weekName(next)}에 와요.`;
+}

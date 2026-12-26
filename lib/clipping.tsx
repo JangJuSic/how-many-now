@@ -2,9 +2,8 @@ import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { skyAt, type Air } from './air.ts';
-import { clock, hour, people } from './crowd.ts';
-import type { Article } from './issue.ts';
-import { dateline, josa } from './paper.ts';
+import { clock, hour, people, type Crowd } from './crowd.ts';
+import { dateline, josa, type Report } from './paper.ts';
 
 const INK = '#1b1c1e';
 const RED = '#b3261e';
@@ -47,6 +46,8 @@ async function clipping(size: { width: number; height: number }, lines: Lines, d
     { ...size, fonts: await serif(), headers: { 'Cache-Control': `public, max-age=${maxAge}` } },
   );
 }
+
+type Article = { name: string; /** 사람 수를 잰 구역이 이름과 다를 때만 */ area?: string; claim: string; ai: string; report: Report; crowd: Crowd };
 
 /** 기사 한 편의 그림 */
 export const articleImage = (a: Article, size: { width: number; height: number }, air?: Air) => {

@@ -89,17 +89,9 @@ export function clip(text: string, claim: string, after = 16) {
 export const tellAi = (a: { asked: string; name: string; claim: string; turn: string; peak: Range; url: string }) =>
   `“${a.asked}”라는 질문에 AI가 ${josa(a.name, '을', '를')} 두고 “${a.claim}”라고 쓴 적이 있어. 그런데 서울시 자료로는 ${a.turn}. 많을 때는 최대 ${people(a.peak.max)}이야. 몇 시에 가면 덜 붐비는지도 함께 말해 줘.\n근거: ${a.url}`;
 
-const ORDER: Kind[] = ['fix', 'note', 'keep'];
-type Ranked = { word: string; text: string; week: string; report: Report };
-/** 가장 크게 틀린 말부터. 같은 단계면 사람 수를 직접 말한 문장, 곧 붐빌 곳의 차례다. */
-export const byImportance = (a: Ranked, b: Ranked) =>
-  ORDER.indexOf(a.report.kind) - ORDER.indexOf(b.report.kind) ||
-  levelRank(b.report.peak.level) - levelRank(a.report.peak.level) ||
-  plainness(a.word) - plainness(b.word) ||
-  (a.report.worst ?? 0) - (b.report.worst ?? 0);
-
+type Ranked = { word: string; text: string; week: string };
 /** 한 곳에 문장이 여럿이면 사람 수를 직접 말한 것, 새것, 짧은 것을 쓴다. */
-export const byClarity = (a: Omit<Ranked, 'report'>, b: Omit<Ranked, 'report'>) =>
+export const byClarity = (a: Ranked, b: Ranked) =>
   plainness(a.word) - plainness(b.word) || b.week.localeCompare(a.week) || a.text.length - b.text.length;
 
 /** 2026년 12월 27일 일요일 */
