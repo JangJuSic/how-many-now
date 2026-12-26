@@ -502,6 +502,10 @@ select {
 .spots button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
 .proof .now-air { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); }
 .proof .now-air dd { font-size: 15.5px; }
+.route { margin-top: 18px; border-top: 3px solid var(--ink); font-family: 'Gothic A1', 'Noto Sans KR', sans-serif; scroll-margin-top: 8px; }
+.route .wrap { max-width: none; padding-inline: 0; }
+.route .so { padding-top: 14px; }
+.route + .inside { margin-top: 26px; }
 .free { margin-top: 6px; font-size: 15px; }
 .free b { font-weight: 700; }
 .free small { color: var(--soft); }
@@ -534,7 +538,14 @@ select {
   .page:has(.paper) .wrap { max-width: 1040px; }
   /* 왼쪽 두 단은 머리기사, 오른쪽 한 단은 다른 기사 */
   .paper { display: grid; grid-template-columns: 1.7fr 1fr; column-gap: 32px; align-items: start; }
-  .paper > :not(.front, .inside) { grid-column: 1 / -1; }
+  .paper > :not(.front, .route, .inside) { grid-column: 1 / -1; }
+  /* 순서는 머리기사 아래, 다른 기사들의 왼쪽에 둔다. */
+  .paper { grid-auto-flow: dense; }
+  .paper > .route { grid-column: 1; }
+  .paper > .inside { grid-column: 2; grid-row: span 2; }
+  .route .flow { grid-template-columns: 1fr; }
+  .route .do { border-left: 0; border-top: 1px solid var(--line); }
+  .route + .inside { margin-top: 18px; }
   .paper .inside { align-self: stretch; margin-top: 18px; padding-left: 32px; border-left: 1px solid var(--ink); }
   .shorts { grid-template-columns: 1fr; border-top: 0; }
   .shorts li, .shorts li + li { padding: 0 0 14px; border-left: 0; }

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { skyAt, type Air } from '../lib/air.ts';
 import { about, clock, crowdAt, hour, people, shortHour } from '../lib/crowd.ts';
 import type { Article } from '../lib/issue.ts';
@@ -19,7 +19,7 @@ const pathOf = (a: Article) => `/fix/${encodeURIComponent(a.slug)}`;
 const SHORTS = 2;
 
 /** 정정 기사들. 제목을 누르면 그 기사가 맨 앞으로 온다. */
-export function Paper({ articles, first, air }: { articles: Article[]; /** 맨 앞에 실을 곳 */ first: string; /** 맨 앞 기사의 지금 먼지와 날씨 */ air?: Air }) {
+export function Paper({ articles, first, air, route }: { articles: Article[]; /** 맨 앞에 실을 곳 */ first: string; /** 맨 앞 기사의 지금 먼지와 날씨 */ air?: Air; /** 세 곳을 도는 순서. 머리기사 바로 다음에 둔다. */ route?: ReactNode }) {
   const [slug, setSlug] = useState(first);
   const top = useRef<HTMLDivElement>(null);
   const spots = useRef<HTMLUListElement>(null);
@@ -46,6 +46,7 @@ export function Paper({ articles, first, air }: { articles: Article[]; /** 맨 �
         {articles.map((a) => <li key={a.slug}><button type="button" aria-pressed={a === lead} onClick={() => setSlug(a.slug)}>{a.name}</button></li>)}
       </ul>
       <div className="front" ref={top} tabIndex={-1}><Lead key={lead.slug} a={lead} air={lead.slug === first ? air : undefined} /></div>
+      <div className="route" id="route">{route}</div>
       <div className="inside">
         {wrong.length > 0 && (
           <section>
@@ -163,6 +164,7 @@ function Lead({ a, air: given }: { a: Article; air?: Air }) {
       </div>
       <ul className="also">
         <li><button type="button" onClick={tell}>{told || 'AI에게 알려 주기'}</button></li>
+        <li><a href="#route">1·2·3 이동 순서</a></li>
         <li><Picture src={`${pathOf(a)}/card`} /></li>
         <li><Link href={`/place/${encodeURIComponent(a.slug)}`} prefetch={false}>장소 자세히</Link></li>
       </ul>

@@ -21,10 +21,10 @@ export async function FlowHome() {
   return (
     <>
       <section className="wrap board so">
-        <h2>{said && said.timed * 5 < said.all ? '언제 가면 되는지는 AI가 거의 말하지 않아요' : '붐비는 때만 비켜 가요'}</h2>
+        <h2>몇 시에 어디로 갈까요?</h2>
         <p>
           {said && said.all > 0 && <>조용하다고 쓴 문장 <b>{said.all}개</b> 중 언제 가라고 말한 것은 <b>{said.timed}개</b>뿐이에요. </>}
-          AI가 추천한 세 곳을 덜 붐비는 순서로 바꿔 드려요.
+          AI가 추천한 세 곳을 덜 붐비는 순서로 바꿔 드려요. 시각과 갈 곳은 직접 바꿀 수 있어요.
         </p>
         {said && said.all > 0 && <p className="news"><Sources slugs={said.asked} /></p>}
       </section>

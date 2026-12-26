@@ -8,8 +8,7 @@ import { PaperHome } from './PaperHome.tsx';
 import { Soon } from './Soon.tsx';
 
 async function HomeBody(props: { slug?: string; name?: string }) {
-  const [paper, flow] = await Promise.all([PaperHome(props), FlowHome()]);
-  return <>{paper}{flow}</>;
+  return PaperHome({ ...props, route: await FlowHome() });
 }
 
 export function HomeView(props: { slug?: string; name?: string }) {
