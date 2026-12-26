@@ -85,7 +85,7 @@ export function Screens({ board, first, spot: given, trip: received }: { board: 
     askTime: (n, at, done) => setAsking({ kind: 'time', name: n, at, done }),
     askPlace: (ask) => setAsking({ kind: 'place', ask }),
   };
-  const views = { board: <BoardScreen app={app} />, crowd: <CrowdScreen app={app} shown={screen === 'crowd'} />, paper: <PaperScreen app={app} />, route: <RouteScreen app={app} /> };
+  const views = { board: <BoardScreen app={app} />, crowd: <CrowdScreen app={app} />, paper: <PaperScreen app={app} />, route: <RouteScreen app={app} /> };
   return (
     <div className={css.app} data-screen={screen}>
       <nav className={css.tabs} aria-label="화면 고르기">

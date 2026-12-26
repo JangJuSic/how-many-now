@@ -10,6 +10,8 @@ export type Crowd = Range & {
   /** 사람 수를 잰 시각 (ms) */
   at: number;
   forecast: Forecast[];
+  /** 나이대 비율(%), 10살 미만부터 70대 이상까지. 지금 값만 있고 예측은 없다. */
+  rates?: number[];
 };
 
 export type Event = { name: string; place: string; until: string; url: string };
@@ -22,7 +24,6 @@ export type Live = Crowd & {
   skies: Sky[];
   /** 서울시가 빈 값을 다른 값으로 채운 경우 */
   replaced: boolean;
-  /** 나이대 비율(%), 10대 미만부터 70대 이상까지 */
   ages?: { label: string; rate: number }[];
   /** 그 동네에 살지 않는 사람의 비율(%) */
   visitors?: number;
@@ -37,6 +38,8 @@ export type Live = Crowd & {
 export type Failure = { ok: false; reason: 'no-key' | 'wrong-place' | 'empty' | 'old' | 'failed'; at?: number };
 export type CrowdResult = { ok: true; crowd: Crowd } | Failure;
 export type LiveResult = { ok: true; live: Live } | Failure;
+
+export const AGES = ['10살 미만', '10대', '20대', '30대', '40대', '50대', '60대', '70대 이상'];
 
 /** 이보다 오래된 사람 수는 "지금"이라고 보여주지 않는다. */
 export const MAX_AGE_MS = 90 * 60 * 1000;
@@ -65,7 +68,8 @@ export function parseCrowd(p: any, now: number): CrowdResult {
       max: count(f.FCST_PPLTN_MAX),
     }))
     .filter((f: Forecast) => isLevel(f.level) && !Number.isNaN(f.at + f.min + f.max) && f.at > now);
-  return { ok: true, crowd: { level: p.AREA_CONGEST_LVL, min, max, at, forecast } };
+  const rates = AGES.map((_, i) => decimal(p[`PPLTN_RATE_${i * 10}`]));
+  return { ok: true, crowd: { level: p.AREA_CONGEST_LVL, min, max, at, forecast, rates: rates.some(Number.isNaN) ? undefined : rates } };
 }
 
 const SKIES: Record<string, string> = { 맑음: '맑음', 구름많음: '구름 많음', 흐림: '흐림' };
@@ -80,8 +84,6 @@ function parseSkies(list: any): Sky[] {
     return m && !Number.isNaN(temp) && sky ? [{ at: Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+09:00`), temp, sky }] : [];
   });
 }
-
-const AGES = ['10살 미만', '10대', '20대', '30대', '40대', '50대', '60대', '70대 이상'];
 
 function parseEvents(list: any, now: number): Event[] {
   const today = new Date(now + 9 * 3600e3).toISOString().slice(0, 10);
@@ -107,7 +109,6 @@ export function parseLive(body: any, name: string, now: number): LiveResult {
   const result = parseCrowd(p, now);
   if (!result.ok) return result;
 
-  const rates = AGES.map((label, i) => ({ label, rate: decimal(p[`PPLTN_RATE_${i * 10}`]) }));
   const visitors = decimal(p.NON_RESNT_PPLTN_RATE);
   const w = city.WEATHER_STTS?.[0];
   const weatherAt = kst(w?.WEATHER_TIME);
@@ -126,7 +127,7 @@ export function parseLive(body: any, name: string, now: number): LiveResult {
       ...result.crowd,
       skies: parseSkies(w?.FCST24HOURS),
       replaced: p.REPLACE_YN === 'Y',
-      ages: rates.some((r) => Number.isNaN(r.rate)) ? undefined : rates,
+      ages: result.crowd.rates?.map((rate, i) => ({ label: AGES[i], rate })),
       visitors: Number.isNaN(visitors) ? undefined : visitors,
       dust: dust(w?.PM25_INDEX, w?.PM25),
       coarse: dust(w?.PM10_INDEX, w?.PM10),

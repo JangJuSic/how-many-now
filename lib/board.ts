@@ -1,4 +1,4 @@
-import { crowdAt, hour, LEVELS, levelRank, type Crowd, type Level, type Range } from './crowd.ts';
+import { AGES, crowdAt, hour, LEVELS, levelRank, type Crowd, type Level, type Range } from './crowd.ts';
 import type { Air } from './air.ts';
 import { doorsAt } from './doors.ts';
 import { firstTimes } from './flow.ts';
@@ -19,8 +19,8 @@ export type Board = {
   measured?: number;
   /** 예측이 있는 정시. 한 시간 간격이다. */
   hours: number[];
-  /** 단계 번호를 이은 글자(값이 없으면 -), 많게 잡은 사람 수, 적게 잡은 사람 수 */
-  zones: Record<string, [string, number[], number[]]>;
+  /** 단계 번호를 이은 글자(값이 없으면 -), 많게 잡은 사람 수, 적게 잡은 사람 수, 지금의 나이대 비율(%) */
+  zones: Record<string, [string, number[], number[], number[]?]>;
   airs: Record<string, Air>;
   told: Record<string, Told>;
   /** AI의 말을 언제 새로 받았는지 */
@@ -41,7 +41,7 @@ export function packCrowds(crowds: Record<string, Crowd>, now: number): Pick<Boa
   const hours = times.length ? Array.from({ length: Math.round((Math.max(...times) - from) / HOUR) + 1 }, (_, i) => from + i * HOUR) : [];
   const zones = Object.fromEntries(Object.entries(crowds).map(([slug, c]): [string, Board['zones'][string]] => {
     const row = [null, ...hours].map((at) => crowdAt(c, at));
-    return [slug, [row.map((v) => (v ? levelRank(v.level) : '-')).join(''), row.map((v) => v?.max ?? 0), row.map((v) => v?.min ?? 0)]];
+    return [slug, [row.map((v) => (v ? levelRank(v.level) : '-')).join(''), row.map((v) => v?.max ?? 0), row.map((v) => v?.min ?? 0), c.rates]];
   }));
   return { measured: all.length ? Math.max(...all.map((c) => c.at)) : undefined, hours, zones };
 }
@@ -59,6 +59,12 @@ function valueIn(board: Board, slug: string, i: number): Value | undefined {
 }
 export const valueAt = (board: Board, spot: Spot, at: At) => (at && !seat(board, at) ? undefined : valueIn(board, spot.slug, seat(board, at)));
 export const isShut = (board: Board, spot: Spot, at: At) => doorsAt(spot.door, at || board.now).state === 'closed';
+/** 나이대마다 대략 몇 명인지. 예측에는 나이가 없어서 지금의 비율로 나눈다. */
+export function agesAt(board: Board, spot: Spot, at: At) {
+  const rates = board.zones[spot.slug]?.[3];
+  const value = valueAt(board, spot, at);
+  return rates && value && AGES.map((label, i) => ({ label, count: (value.max * rates[i]) / 100 }));
+}
 /** 가장 많은 때와 견준 넓이를 그릴 때 쓴다. */
 export const mostOf = (board: Board, spot: Spot) => Math.max(1, ...(board.zones[spot.slug]?.[1] ?? []));
 

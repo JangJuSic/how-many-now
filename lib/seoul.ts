@@ -104,7 +104,7 @@ function kept<T>(key: string, most: number, read: () => Promise<[string, T][]>) 
     }
   };
 }
-const loadCrowds = kept('seoul-crowds', 25, readCrowds);
+const loadCrowds = kept('seoul-crowds-ages', 25, readCrowds);
 const loadAirs = kept('seoul-airs', 60, readAirs);
 
 /** 121곳의 사람 수. 잰 지 오래된 값은 뺀다. */

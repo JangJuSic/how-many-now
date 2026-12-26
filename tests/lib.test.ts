@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { about, LEVELS, parseLive, people, clock } from '../lib/crowd.ts';
-import { calmerOrder, findingOf, firstTrip, fitTrip, moveVisit, packCrowds, readTrip, sayAt, signOf, slotsOf, tripQuery, valueAt, type Board } from '../lib/board.ts';
+import { agesAt, calmerOrder, findingOf, firstTrip, fitTrip, moveVisit, packCrowds, readTrip, sayAt, signOf, slotsOf, tripQuery, valueAt, type Board } from '../lib/board.ts';
 import { findSpots, pathOf, spotByPath, spotOf, SPOTS, spotSaid } from '../lib/spots.ts';
 import { exactMatch, nearbyFun, partialMatches, placeBySlug, slugOf } from '../lib/search.ts';
 import { countPicks, weekLabel } from '../lib/questions.ts';
@@ -482,6 +482,14 @@ test('시각은 지금부터 예측이 끝날 때까지 30분마다 고르고, 3
   assert.deepEqual(slotsOf(board).map((t) => sayAt(board, t)), ['지금', '밤 11시', '밤 11시 30분', '밤 12시', '밤 12시 30분', '내일 오전 1시'].map((t) => t.replace('밤 11시', '오후 11시')));
   assert.equal(valueAt(board, spotOf('연남동')!, at('23:30'))?.level, '보통');
   assert.equal(valueAt(board, spotOf('연남동')!, at('23:00') + 5 * HOUR), undefined);
+});
+
+test('나이대는 고른 시각의 사람 수를 지금의 비율로 나눈다', () => {
+  const crowd = { level: '여유' as const, min: 80, max: 100, at: at('10:00'), rates: [0, 10, 30, 20, 20, 10, 5, 5], forecast: [{ at: at('11:00'), level: '보통' as const, min: 800, max: 1000 }] };
+  const pack = (c: Crowd): Board => ({ now: at('10:10'), ...packCrowds({ [spotOf('연남동')!.slug]: c }, at('10:10')), airs: {}, told: {} });
+  const twenties = (t: number) => agesAt(pack(crowd), spotOf('연남동')!, t)?.find((a) => a.label === '20대')?.count;
+  assert.deepEqual([twenties(0), twenties(at('11:30'))], [30, 300]);
+  assert.equal(agesAt(pack({ ...crowd, rates: undefined }), spotOf('연남동')!, 0), undefined);
 });
 
 test('덜 붐비는 순서는 시각을 두고 장소만 바꾼다', () => {
