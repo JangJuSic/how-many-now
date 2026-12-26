@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { about, clock, hour, LEVEL_TEXT, type Forecast, type Level, type Live } from '../lib/crowd.ts';
+import { about, clock, hour, shortHour, LEVEL_TEXT, type Forecast, type Level, type Live } from '../lib/crowd.ts';
 import { doorsAt } from '../lib/doors.ts';
 import { Share } from './Share.tsx';
 import { mapUrl } from './Why.tsx';
@@ -35,7 +35,7 @@ export function Hours({ live, name, path }: { name: string; path: string; live: 
               aria-label={`${n ? hour(b.at) : '지금'} ${about(b)}, ${b.level}`}
             >
               <span className={LEVEL_CLASS[b.level]} style={{ height: `${Math.max(3, (b.max / top) * 100)}%` }} />
-              <small>{n === 0 ? '지금' : n % 3 === 0 ? hour(b.at).replace(/^(오전|오후) /, '') : ''}</small>
+              <small>{n === 0 ? '지금' : n % 3 === 0 ? shortHour(b.at) : ''}</small>
             </button>
           ))}
         </div>

@@ -1,25 +1,27 @@
 import Link from 'next/link';
 import { ASKED, questionUrl } from '../lib/answers.ts';
+import { dateline } from '../lib/paper.ts';
 import { SITE_NAME } from '../lib/site.ts';
 import { Foot } from './Foot.tsx';
 import { FlowHome } from './FlowHome.tsx';
-import { QuietHome } from './QuietHome.tsx';
+import { PaperHome } from './PaperHome.tsx';
 import { Soon } from './Soon.tsx';
 
-async function HomeBody() {
-  const [quiet, flow] = await Promise.all([QuietHome({ home: true }), FlowHome()]);
-  return <>{quiet}{flow}</>;
+async function HomeBody(props: { slug?: string; name?: string }) {
+  const [paper, flow] = await Promise.all([PaperHome(props), FlowHome()]);
+  return <>{paper}{flow}</>;
 }
 
-export function HomeView() {
+export function HomeView(props: { slug?: string; name?: string }) {
   return (
     <>
-      <header className="wrap board mast">
-        <h1>{SITE_NAME}</h1>
-        <p>감기나 미세먼지가 걱정되는 외출 전에, 덜 붐비는 시각을 골라요.</p>
+      <header className="wrap nameplate">
+        <p className="strip"><span>{props.slug ? <Link href="/">{SITE_NAME}</Link> : SITE_NAME}</span><span>{dateline(Date.now())}</span></p>
+        <h1>오늘의 정정</h1>
+        <p className="motto">감기나 미세먼지가 걱정되는 외출 전에 읽으세요.</p>
       </header>
       <main>
-        <Soon view={HomeBody()} />
+        <Soon view={HomeBody(props)} />
         <details className="wrap fold asked">
           <summary>장소는 어디서 가져왔나요?</summary>
           <p>GenRank.com은 여러 AI에게 매주 같은 질문을 하고 답을 모아요. 그 답에 나온 서울의 놀 곳을 나온 순서대로 가져왔어요.</p>

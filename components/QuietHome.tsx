@@ -4,12 +4,12 @@ import { crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { doorsAt } from '../lib/doors.ts';
 import { isBusy } from '../lib/findings.ts';
 import { getAir } from '../lib/outing.ts';
+import { newsOf } from '../lib/issue.ts';
 import { getSaid } from '../lib/said.ts';
 import { PLACES } from '../lib/places.ts';
 import { nearbyFun, shortName, slugOf } from '../lib/search.ts';
 import { getMap } from '../lib/seoul.ts';
 import { Sources } from './Sources.tsx';
-import { Meetings } from './Meetings.tsx';
 import { Quiet } from './Quiet.tsx';
 import type { Scene } from './Stage.tsx';
 
@@ -19,7 +19,7 @@ const peakOf = (crowd: Crowd) =>
 
 const shutNow = (s: { name: string; crowd: Crowd }) => doorsAt(s.name, s.crowd.at).state === 'closed';
 
-export async function QuietHome({ home }: { home?: boolean }) {
+export async function QuietHome() {
   const [found, spots] = await Promise.all([getSaid(), getMap()]);
   const crowds: Record<string, Crowd> = Object.fromEntries(spots.map((s) => [s.slug, s.crowd]));
   const scenes = (found?.said ?? [])
@@ -44,8 +44,6 @@ export async function QuietHome({ home }: { home?: boolean }) {
       peakOf(b.crowd).max / b.crowd.max - peakOf(a.crowd).max / a.crowd.max,
     );
 
-  // 첫 화면에서는 아래의 순서 상자가 못 불러온 까닭을 알린다.
-  if (!scenes.length && home) return null;
   if (!scenes.length) {
     return (
       <section className="wrap list">
@@ -63,16 +61,9 @@ export async function QuietHome({ home }: { home?: boolean }) {
   const worst = steps.reduce<number | null>((a, at) => (notCalm(at) > notCalm(a) ? at : a), null);
   const known = levelsAt(worst).length;
   const calm = known - notCalm(worst);
-  const latest = found!.weeks[0];
-  const next = new Date(Date.parse(`${latest}T00:00:00Z`) + 7 * 86400e3).toISOString().slice(0, 10);
-  // 새 주는 보통 일요일에 시작한다. 열흘이 넘도록 새 답이 없으면 못 받은 것으로 보고 그대로 알린다.
-  const late = Date.now() - Date.parse(`${next}T00:00:00Z`) > 3 * 86400e3;
-  const news = late ? `새 AI 답을 아직 못 받았어요. ${weekName(latest)}에 받아 둔 답을 보여드려요.` : `새로 나온 말 ${found!.fresh}개 (${weekName(latest)}). 다음 답은 ${weekName(next)}에 와요.`;
-
   return (
     <>
-      {home && <Meetings crowds={crowds} now={Date.now()} />}
-      <Quiet home={home} air={(await getAir(scenes.slice(0, 1)))[scenes[0].slug]} scenes={scenes} crowds={crowds} news={news} sources={<Sources slugs={places.map((p) => p.ask)} />} worst={worst} headline={
+      <Quiet air={(await getAir(scenes.slice(0, 1)))[scenes[0].slug]} scenes={scenes} crowds={crowds} news={newsOf(found!)} sources={<Sources slugs={places.map((p) => p.ask)} />} worst={worst} headline={
         <h2><span>AI가 조용하다던 {known}곳 중</span> <span>{worst === null ? '지금' : `${hour(worst).replace(' ', '\u00a0')}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</span></h2>
       } />
       <details className="wrap fold">

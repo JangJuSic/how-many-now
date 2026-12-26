@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import type { Air } from '../lib/air.ts';
 import { doorsAt, sayHours } from '../lib/doors.ts';
-import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
+import { about, clock, crowdAt, hour, shortHour, type Crowd } from '../lib/crowd.ts';
 import { overText, phraseIn, signFor, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, type Near, nextCalm, stepsOf, whenTrue } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
@@ -155,7 +155,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
             return (
               <button key={i} type="button" aria-pressed={i === step} onClick={() => go(i)} aria-label={`${when(s)} ${about(v)}, ${v.level}`}>
                 <span className={LEVEL_CLASS[v.level]} style={{ height: `${Math.max(6, (v.max / top) * 100)}%` }} />
-                <small>{i === 0 ? '지금' : i % 3 === 0 ? hour(s!).replace(/^(오전|오후) /, '') : ''}</small>
+                <small>{i === 0 ? '지금' : i % 3 === 0 ? shortHour(s!) : ''}</small>
               </button>
             );
           })}

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ASKED } from '../lib/answers.ts';
 import type { Air } from '../lib/air.ts';
-import { about, clock, crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
+import { about, clock, crowdAt, hour, shortHour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { CHECKED, doorsAt, sayHours } from '../lib/doors.ts';
 import { band, bestOrder, betterStart, compare, doorsIn, firstChange, kmBetween, levelsIn, planQuery, route, sayLevels, scoreOf, valuesOf, visitAt, type Crowds, type Stop, type Value } from '../lib/flow.ts';
 import type { Answer } from '../lib/outing.ts';
@@ -188,7 +188,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
           {hours.map((t, row) => (
             <g key={t}>
               <path className="rule" d={`M${LEFT - 4} ${yOf(row)}H${W}`} />
-              <text className={times.includes(t) ? 'hr on' : 'hr'} x="4" y={yOf(row) + 4.5}>{hour(t).replace(/^(오전|오후) /, '')}</text>
+              <text className={times.includes(t) ? 'hr on' : 'hr'} x="4" y={yOf(row) + 4.5}>{shortHour(t)}</text>
             </g>
           ))}
           {bands.map((parts, col) => parts.map((p, i) => <path key={`${col} ${i}`} className={`band ${doorsAt(stops[col].name, hours[p.row]).state === 'closed' ? 'shut' : LEVEL_CLASS[p.level]}`} d={p.d} />))}

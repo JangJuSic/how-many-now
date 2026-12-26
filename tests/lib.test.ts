@@ -14,6 +14,7 @@ import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
 import { alarmFile } from '../lib/alarm.ts';
 import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor, whenTrue } from '../lib/stage.ts';
+import { byClarity, claimOf, josa, report, tellAi } from '../lib/paper.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-24T06:33:00+09:00');
@@ -347,9 +348,54 @@ test("AI의 말이 언제 맞는지는 '여유'인 시간만 센다", () => {
   assert.deepEqual(whenTrue(crowd('붐빔', '보통', '여유', '여유', '보통'), '이태원'), ['지금은 아니에요.', '오후 7시부터 맞아요.', '4시간 중 여유로운 때는 2시간 (서울시 예측)']);
   assert.deepEqual(whenTrue(crowd('여유', '여유', '붐빔'), '이태원').slice(0, 2), ['지금은 맞는 말이에요.', '오후 7시부터는 아니에요.']);
   assert.equal(whenTrue(crowd('붐빔', '보통'), '이태원')[1], '1시간 안에는 맞는 때가 없어요.');
-  assert.equal(whenTrue(crowd('붐빔', ...Array<Level>(6).fill('보통'), '여유'), '이태원')[1], '내일 오전 12시부터 맞아요.');
+  assert.equal(whenTrue(crowd('붐빔', ...Array<Level>(6).fill('보통'), '여유'), '이태원')[1], '내일 밤 12시부터 맞아요.');
   assert.deepEqual(whenTrue(crowd('여유'), '이태원'), ['지금은 맞는 말이에요.']);
   // 문 닫은 곳은 사람이 적어도 맞는 때로 세지 않는다
   const night = { ...crowd('여유', '여유'), at: Date.parse('2026-12-24T23:00:00+09:00') };
   assert.equal(whenTrue({ ...night, forecast: [{ ...night.forecast[0], at: night.at + 3600e3 }] }, '국립중앙박물관')[0], '지금은 들어갈 수 없어요.');
+});
+
+const dayFrom = (from: string, now: Level, ...rest: Level[]): Crowd => {
+  const at = Date.parse(`2026-12-24T${from}:00+09:00`);
+  return { min: 900, max: 1000, level: now, at, forecast: rest.map((level, i) => ({ min: 900, max: 1000 + (i + 1) * 100, level, at: at + (i + 1) * 3600e3 })) };
+};
+
+test('정정 기사는 언제부터 붐비는지, 가장 많을 때, 여유로운 때를 자료 그대로 쓴다', () => {
+  const r = report(dayFrom('10:00', '여유', '여유', '보통', '약간 붐빔', '붐빔'), '이태원')!;
+  assert.equal(r.kind, 'fix');
+  assert.equal(r.turn, '오후 1시부터 약간 붐빕니다');
+  assert.equal(r.body, '서울시 예측으로는 오후 1시부터 약간 붐빕니다. 오후 2시에는 최대 1,400명이 모여 붐빕니다. 여유로운 때는 지금부터 낮 12시 전까지입니다.');
+  assert.equal(r.calm, undefined);
+});
+
+test('지금 붐비면 다시 여유로워지는 때를 알린다', () => {
+  const r = report(dayFrom('20:00', '붐빔', '약간 붐빔', '보통', '보통', '여유'), '이태원')!;
+  assert.equal(r.turn, '지금 붐빕니다');
+  assert.match(r.body, /지금 최대 1,000명이 있습니다\. 여유로운 때는 내일 밤 12시부터입니다\.$/);
+  assert.equal(r.calm, Date.parse('2026-12-25T00:00:00+09:00'));
+  assert.match(report(dayFrom('10:00', '붐빔', '보통'), '이태원')!.body, /앞으로 1시간 안에는 여유로운 때가 없습니다/);
+});
+
+test('보통까지만 오르면 붐빈다고 하지 않고, 내내 여유로우면 고칠 것이 없다고 쓴다', () => {
+  const note = report(dayFrom('10:00', '여유', '보통', '보통'), '이태원')!;
+  assert.deepEqual([note.kind, note.turn], ['note', '오전 11시부터 ‘보통’입니다']);
+  const keep = report(dayFrom('10:00', '여유', '여유', '여유'), '이태원')!;
+  assert.deepEqual([keep.kind, keep.turn], ['keep', '고칠 것이 없습니다']);
+  assert.equal(report(dayFrom('10:00', '여유'), '이태원')!.kind, 'keep');
+});
+
+test('문이 닫힌 때의 붐빔은 기사로 쓰지 않는다', () => {
+  // 목요일 국립중앙박물관은 오후 5시 30분에 닫는다
+  assert.equal(report(dayFrom('15:00', '여유', '여유', '붐빔', '붐빔', '붐빔'), '국립중앙박물관')!.kind, 'keep');
+  assert.equal(report(dayFrom('20:00', '여유', '붐빔', '붐빔'), '국립중앙박물관'), undefined);
+});
+
+test('제목에 쓰는 AI의 말과 조사', () => {
+  assert.equal(claimOf('전시 설명이 잘 되어 있고 붐비지 않아 여유롭게 관람 가능', '붐비지 않'), '붐비지 않아');
+  assert.equal(claimOf('왕궁의 고즈넉함과 한복 체험', '고즈넉'), '고즈넉함');
+  assert.equal(claimOf('도심 속 (한적한) 산책로', '한적'), '한적한');
+  assert.deepEqual([josa('서울숲', '은', '는'), josa('경복궁', '은', '는'), josa('DDP', '은', '는'), josa('여의도', '을', '를')], ['서울숲은', '경복궁은', 'DDP는', '여의도를']);
+  const said = [{ word: '고즈넉', text: 'ㄱ', week: '2026-12-20' }, { word: '붐비지 않', text: 'ㄴ', week: '2026-12-06' }];
+  assert.equal([...said].sort(byClarity)[0].text, 'ㄴ');
+  assert.match(tellAi({ asked: '갈 곳?', name: '서울숲', claim: '한산하게', turn: '오후 2시부터 약간 붐빕니다', peak: { min: 1, max: 4000 }, url: 'https://x' }), /서울숲을 두고 “한산하게”.*최대 4,000명/);
 });

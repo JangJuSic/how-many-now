@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import '@fontsource/gothic-a1/400.css';
 import '@fontsource/gothic-a1/700.css';
 import '@fontsource/gothic-a1/800.css';
+import '@fontsource/nanum-myeongjo/400.css';
+import '@fontsource/nanum-myeongjo/800.css';
 import './globals.css';
 import { SITE_NAME, siteUrl } from '../lib/site.ts';
 
@@ -14,7 +16,7 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 
-export const viewport: Viewport = { themeColor: '#f2f4f8' };
+export const viewport: Viewport = { themeColor: '#f1f2f1' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

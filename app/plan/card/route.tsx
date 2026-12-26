@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { about, clock, crowdAt, hour } from '../../../lib/crowd.ts';
+import { about, clock, crowdAt, hour, shortHour } from '../../../lib/crowd.ts';
 import { doorsAt } from '../../../lib/doors.ts';
 import { band, hoursOf, readPlan, route, type Stop } from '../../../lib/flow.ts';
 import { fonts } from '../../../lib/og.tsx';
@@ -41,7 +41,7 @@ export async function GET(req: Request) {
         {stops.map((s, i) => <div key={s.key} style={{ position: 'absolute', left: 64 + LEFT + wide * i, top: 148, width: wide, display: 'flex', justifyContent: 'center', fontSize: s.name.length > 6 ? 34 : 42 }}>{s.name}</div>)}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt="" src={`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`} width={W} height={H} style={{ position: 'absolute', left: 64, top: 212 }} />
-        {hours.map((t, i) => <div key={t} style={{ position: 'absolute', left: 64, top: 212 + y(i) - 20, fontSize: 29, color: plan.times.includes(t) ? INK : '#5f6b7c' }}>{hour(t).replace(/^(오전|오후) /, '')}</div>)}
+        {hours.map((t, i) => <div key={t} style={{ position: 'absolute', left: 64, top: 212 + y(i) - 20, fontSize: 29, color: plan.times.includes(t) ? INK : '#5f6b7c' }}>{shortHour(t)}</div>)}
         {spots.map((p, i) => <div key={p.x} style={{ position: 'absolute', left: 64 + p.x - 33, top: 212 + p.y - 23, width: 66, display: 'flex', justifyContent: 'center', color: '#fff', fontSize: 40 }}>{`${i + 1}`}</div>)}
         {stops.map((s, i) => (
           <div key={s.key} style={{ position: 'absolute', left: 64 + (W / stops.length) * i, top: 806, width: W / stops.length - 14, display: 'flex', flexDirection: 'column', background: shut[i] ? SHUT : TONE[values[i]!.level], color: !shut[i] && values[i]!.level === '붐빔' ? '#fff' : INK, borderRadius: 10, padding: '18px 20px', lineHeight: 1.25 }}>

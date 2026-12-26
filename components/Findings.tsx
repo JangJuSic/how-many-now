@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { about, hour } from '../lib/crowd.ts';
+import { about, hour, shortHour } from '../lib/crowd.ts';
 import { busyByHour, missedByAi } from '../lib/findings.ts';
 import type { Dot, Theme } from './Explorer.tsx';
 
@@ -53,7 +53,7 @@ export function Findings({ dots, themes, theme, unnamed, steps, step, onStep }: 
             <span className={h.busy ? 'l2' : 'l0'} style={{ height: `${Math.max(3, (h.busy / Math.max(now.total, 1)) * 100)}%` }}>
               <em>{h.busy}</em>
             </span>
-            <small>{i === 0 ? '지금' : i % 3 === 0 ? hour(h.at!).replace(/^(오전|오후) /, '') : ''}</small>
+            <small>{i === 0 ? '지금' : i % 3 === 0 ? shortHour(h.at!) : ''}</small>
           </button>
         ))}
       </div>

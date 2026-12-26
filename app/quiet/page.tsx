@@ -20,7 +20,7 @@ export default function QuietPage() {
         <p>데이트나 가족 외출 장소가 정말 조용한지 확인하세요.</p>
       </header>
       <main>
-        <Soon view={QuietHome({})} />
+        <Soon view={QuietHome()} />
         <p className="wrap"><Link className="button" href="/">세 곳을 덜 붐비는 순서로 가기</Link></p>
       </main>
       <Foot />

@@ -143,8 +143,12 @@ export const about = (r: Range) => (r.min ? `약 ${people(r.min)}` : `${people(r
 export const clock = (ms: number) =>
   new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' }).format(ms);
 
+/** 12시는 오전인지 오후인지 헷갈려서 낮 12시, 밤 12시라고 쓴다. */
 export const hour = (ms: number) =>
-  new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric' }).format(ms);
+  new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric' }).format(ms).replace('오후 12시', '낮 12시').replace('오전 12시', '밤 12시');
+
+/** 막대 아래에 쓰는 짧은 시각. "7시" */
+export const shortHour = (ms: number) => hour(ms).split(' ')[1];
 
 /** 지금 값, 또는 고른 시각의 예측 */
 export const crowdAt = (c: Crowd, at: number | null): (Range & { level: Level }) | undefined =>
