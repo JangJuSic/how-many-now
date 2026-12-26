@@ -24,6 +24,8 @@ export type Scene = {
   text: string;
   word: string;
   ai: string;
+  /** GenRank 질문 주소의 이름 */
+  ask: string;
   asked: string;
   /** 질문의 짧은 이름 */
   source: string;

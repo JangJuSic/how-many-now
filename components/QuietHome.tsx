@@ -7,6 +7,7 @@ import { getSaid } from '../lib/said.ts';
 import { PLACES } from '../lib/places.ts';
 import { nearbyFun, shortName, slugOf } from '../lib/search.ts';
 import { getMap } from '../lib/seoul.ts';
+import { Sources } from './Sources.tsx';
 import { Meetings } from './Meetings.tsx';
 import { Quiet } from './Quiet.tsx';
 import type { Scene } from './Stage.tsx';
@@ -25,7 +26,7 @@ export async function QuietHome({ home }: { home?: boolean }) {
       if (!crowd) return [];
       const area = shortName(place);
       return [{
-        id: `${i}`, slug: slugOf(place), name: s.spot ?? area, area, text: s.text, word: s.word, ai: s.ai,
+        id: `${i}`, ask: s.asked, slug: slugOf(place), name: s.spot ?? area, area, text: s.text, word: s.word, ai: s.ai,
         will: isBusy(peakOf(crowd).level), asked: askedText(s.asked), source: askedShort(s.asked), week: weekName(s.week), questionUrl: questionUrl(s.asked), entityUrl: s.entity ? entityUrl(s.entity) : undefined, crowd,
         near: nearbyFun(place, 20).filter((n) => n.km <= 4 && crowds[slugOf(n.place)]).map((n) => ({ slug: slugOf(n.place), name: shortName(n.place), km: n.km })),
       }];
@@ -67,7 +68,7 @@ export async function QuietHome({ home }: { home?: boolean }) {
   return (
     <>
       {home && <Meetings crowds={crowds} now={Date.now()} />}
-      <Quiet home={home} air={(await getAir(scenes.slice(0, 1)))[scenes[0].slug]} scenes={scenes} crowds={crowds} news={news} worst={worst} headline={
+      <Quiet home={home} air={(await getAir(scenes.slice(0, 1)))[scenes[0].slug]} scenes={scenes} crowds={crowds} news={news} sources={<Sources slugs={places.map((p) => p.ask)} />} worst={worst} headline={
         <h2><span>AI가 조용하다던 {known}곳 중</span> <span>{worst === null ? '지금' : `${hour(worst).replace(' ', '\u00a0')}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</span></h2>
       } />
       <details className="wrap fold">
@@ -76,6 +77,7 @@ export async function QuietHome({ home }: { home?: boolean }) {
           덜 붐비는 때를 알려줄 뿐, 감기나 바이러스를 막아 준다는 뜻은 아니에요. 조용한지는 소리를 재지 않고 사람 수로만 봐요. 서울시가 정한 네 단계 중 ‘여유’인 곳만 여유로운 곳으로 셌고, ‘보통’은 세지 않았어요. 사람 수가 비슷해도 장소에 따라 단계가 달라요. 곳 수는 열 때마다 새로 세요.
           문장은 AI가 쓴 그대로이고, 출처는 GenRank.com이에요 ({weekName(found!.weeks.at(-1)!)}부터 {weekName(found!.weeks[0])}까지 측정).
         </p>
+        <p className="more">GenRank.com 장소 정보: {places.map((p) => p.entityUrl && <span key={p.slug}><a className="src" href={p.entityUrl}>{p.name}</a> </span>)}</p>
       </details>
     </>
   );

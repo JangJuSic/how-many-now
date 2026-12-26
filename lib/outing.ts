@@ -68,5 +68,5 @@ export async function getOuting() {
     // 순서를 바꾸면 붐비는 곳이 많이 줄어드는 답이 먼저고, 똑같이 줄면 질문 목록에서 앞에 있는 답이 먼저다.
     .sort((x, y) => compare(x.shut, y.shut) || compare(x.gain, y.gain) || x.first - y.first);
   const answers: Answer[] = all.map(({ first: _f, gain: _g, shut: _s, ...answer }) => answer);
-  return { answers, crowds, hours, times, said: found && { answers: found.answers, all: found.said.length, timed: withTime(found.said) } };
+  return { answers, crowds, hours, times, said: found && { answers: found.answers, all: found.said.length, timed: withTime(found.said), asked: [...new Set(found.said.map((s) => s.asked))] } };
 }

@@ -6,7 +6,7 @@ import { Foot } from '../../../components/Foot.tsx';
 import { Hours } from '../../../components/Hours.tsx';
 import { SaveButton } from '../../../components/SaveButton.tsx';
 import { Said } from '../../../components/Said.tsx';
-import { questionUrl, weekName } from '../../../lib/answers.ts';
+import { entityUrl, questionUrl, weekName } from '../../../lib/answers.ts';
 import { getSaid } from '../../../lib/said.ts';
 import { Soon } from '../../../components/Soon.tsx';
 import { SearchBar } from '../../../components/SearchBar.tsx';
@@ -107,6 +107,7 @@ async function Recommended({ place, inside }: { place: Place; inside?: string })
       .map((p) => ({ q, data: data!, p })),
   );
   if (!rows.length) return null;
+  const page = entityUrl(rows[0].p.name.replace(/ /g, '-'));
   return (
     <section className="wrap section">
       <h2>AI가 이런 날에 추천했어요</h2>
@@ -120,7 +121,7 @@ async function Recommended({ place, inside }: { place: Place; inside?: string })
           </li>
         ))}
       </ul>
-      <p className="more">출처: GenRank.com ({weekLabel(rows[0].data.week)} 측정)</p>
+      <p className="more">출처: {page ? <a href={page}>GenRank.com에서 {rows[0].p.name} 더 보기</a> : <a href={genrankUrl(rows[0].q)}>GenRank.com {rows[0].q.title}</a>} ({weekLabel(rows[0].data.week)} 측정)</p>
     </section>
   );
 }
