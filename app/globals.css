@@ -229,6 +229,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .says p { font-weight: 800; letter-spacing: -.04em; text-align: center; white-space: nowrap; }
 .says span { display: block; }
 .says i { position: absolute; left: 0; top: 0; transition: transform .7s cubic-bezier(.3, .7, .3, 1), opacity .5s; }
+.says i { transform-origin: 50% 100%; }
 .says i.out { opacity: 0; }
 .says i::before, .says i::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); background: var(--l2); box-shadow: 0 0 0 .4cqw #fff; }
 .says i::before { bottom: 0; width: 100%; height: 60%; border-radius: 4.2cqw 4.2cqw 1.6cqw 1.6cqw; }
@@ -242,6 +243,9 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .floor .prev { left: 0; bottom: 0; }
 .floor .prev span { background: #fff; color: var(--ink); }
 .floor .next:active span { opacity: .8; }
+.floor .tilt { position: absolute; z-index: 201; top: 0; left: 50%; transform: translateX(-50%); padding: 10px; }
+.floor p.tilt { pointer-events: none; }
+.floor .tilt span { display: block; min-height: 40px; padding: 0 14px; border: 1px solid var(--ink); border-radius: 20px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 700; line-height: 38px; white-space: nowrap; }
 .mini { margin-top: 12px; }
 .bars.mini button { grid-template-rows: 46px 24px; }
 .actions > button:first-child { flex: 2; }

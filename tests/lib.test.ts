@@ -12,7 +12,8 @@ import { quietQuotes } from '../lib/quotes.ts';
 import { collect, entityUrl, readWeek } from '../lib/answers.ts';
 import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
 import { alarmFile } from '../lib/alarm.ts';
-import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
+import { NOBODY, overText, phraseIn, pileFor, BODY, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
+import { paceOf, rollOf } from '../lib/tilt.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor } from '../lib/stage.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
@@ -339,4 +340,26 @@ test('GenRank 장소 링크는 열리는 것을 확인한 쪽으로만 보낸다
   assert.equal(decodeURIComponent(entityUrl('더현대-서울')!), 'https://www.genrank.com/ko-kr/e/여의도-더현대-서울');
   assert.equal(entityUrl('반포대교-달빛무지개분수'), undefined);
   assert.equal(entityUrl('constructor'), undefined);
+});
+
+test('휴대폰을 어떻게 들었든 옆으로 기운 정도만 잰다', () => {
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 0.01, `${a} ${b}`);
+  near(rollOf(0, 20), 20);
+  near(rollOf(50, 0), 0);
+  near(rollOf(89.9, 45), Math.asin(Math.cos(89.9 * Math.PI / 180) * Math.sin(Math.PI / 4)) * 180 / Math.PI);
+  // 가로로 돌려 들면 앞뒤 값이 옆 기울기가 된다
+  near(Math.abs(rollOf(20, 0, 90)), 20);
+  near(rollOf(20, 0, 90), -rollOf(20, 0, 270));
+  assert.equal(paceOf(10), undefined);
+  assert.ok(paceOf(-40)! < paceOf(-20)!);
+});
+
+test('쏟아진 사람은 글자를 가리지 않는다', () => {
+  for (const [text, word] of [['여유롭게 시간을 보내기 좋습니다.', '여유롭'], ['조용하고 차분한 산책 데이트에 적합합니다.', '조용']]) {
+    const sign = signFor(phraseIn(text, word));
+    for (const { x, y } of pileFor(sign)) {
+      if (Math.abs(x - 50) < sign.w / 2) assert.ok(y - BODY.h >= 50 + sign.h / 2 - 0.01);
+      assert.ok(x >= 0 && x <= 100 && y - BODY.h < 100);
+    }
+  }
 });
