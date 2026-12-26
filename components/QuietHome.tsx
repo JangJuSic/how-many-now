@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { askedShort, askedText, entityUrl, questionUrl, weekName } from '../lib/answers.ts';
 import { crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
+import { doorsAt } from '../lib/doors.ts';
 import { isBusy } from '../lib/findings.ts';
 import { getAir } from '../lib/outing.ts';
 import { getSaid } from '../lib/said.ts';
@@ -15,6 +16,8 @@ import type { Scene } from './Stage.tsx';
 /** 하루 안에 가장 붐빌 때의 값 */
 const peakOf = (crowd: Crowd) =>
   crowd.forecast.reduce<{ max: number; level: Crowd['level']; at: number | null }>((a, f) => (f.max > a.max ? f : a), { ...crowd, at: null });
+
+const shutNow = (s: { name: string; crowd: Crowd }) => doorsAt(s.name, s.crowd.at).state === 'closed';
 
 export async function QuietHome({ home }: { home?: boolean }) {
   const [found, spots] = await Promise.all([getSaid(), getMap()]);
@@ -32,8 +35,9 @@ export async function QuietHome({ home }: { home?: boolean }) {
       }];
     })
     // 지금 붐비는 곳, 그다음 오늘 가장 붐빌 곳부터. AI 말과 가장 다른 문장이 먼저 나온다.
-    // 같은 단계면 짧은 문장이 먼저다.
+    // 같은 단계면 짧은 문장이 먼저다. 지금 문 닫은 곳은 뒤로 보낸다.
     .sort((a, b) =>
+      Number(shutNow(a)) - Number(shutNow(b)) ||
       levelRank(b.crowd.level) - levelRank(a.crowd.level) ||
       Number(b.will) - Number(a.will) ||
       Number(a.text.length > 70) - Number(b.text.length > 70) ||

@@ -6,15 +6,16 @@ import { crowdAt } from '../lib/crowd.ts';
 import { BODY, LEADING, NOBODY, overText, pileFor, phraseIn, SEAT_AT, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
 
 /** AI의 말 위에 그 시각의 사람들이 선다. 여유로운 때에는 비켜나서 말이 읽힌다. */
-export function Scene({ text, word, crowd, at, entered, lean }: { text: string; word: string; crowd: Crowd; at: number | null; entered: boolean; /** 사람들이 쏟아진 쪽. 오른쪽이 1, 왼쪽이 -1, 아직이면 0 */ lean: number }) {
+export function Scene({ text, word, crowd, at, lean }: { text: string; word: string; crowd: Crowd; at: number | null; /** 사람들이 쏟아진 쪽. 오른쪽이 1, 왼쪽이 -1, 아직이면 0 */ lean: number }) {
   const { sign, over, unit, pile } = useMemo(() => {
     const sign = signFor(phraseIn(text, word));
     const over = overText(sign);
     return { sign, over, unit: unitOf(crowd, over), pile: pileFor(sign) };
   }, [text, word, crowd]);
   const value = crowdAt(crowd, at)!;
-  const count = entered ? Math.round((value.min || value.max) / unit) : 0;
-  const [standing, setStanding] = useState(NOBODY);
+  const count = Math.round((value.min || value.max) / unit);
+  // 첫 HTML부터 사람이 서 있어야, 화면을 열자마자 무엇을 보는지 안다.
+  const [standing, setStanding] = useState(() => stepAside(NOBODY, seatsFor(value.level, count, over)));
   // 나간 사람은 마지막에 서 있던 자리 쪽 끝으로 걸어 나간다.
   const last = useRef(NOBODY);
   useEffect(() => {

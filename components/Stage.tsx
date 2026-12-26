@@ -66,7 +66,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
     return () => { gone = true; };
   }, [scene.slug, given]);
 
-  // 문장을 먼저 읽을 틈을 주고 사람을 들여보낸다.
+  // 화면을 연 직후의 흔들림으로 시간이 넘어가지 않게 잠깐 기다린다.
   useEffect(() => {
     const timer = setTimeout(() => setEntered(true), 900);
     return () => clearTimeout(timer);
@@ -100,7 +100,8 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
 
   const at = steps[step];
   const value = crowdAt(crowd, at)!;
-  const unit = useMemo(() => unitOf(crowd, overText(signFor(phraseIn(scene.text, scene.word)))), [crowd, scene.text, scene.word]);
+  const phrase = useMemo(() => phraseIn(scene.text, scene.word), [scene.text, scene.word]);
+  const unit = useMemo(() => unitOf(crowd, overText(signFor(phrase))), [crowd, phrase]);
   const calm = calmAt(crowd, at, scene.name);
   const doors = doorsAt(scene.name, at ?? crowd.at);
   const calmStep = nextCalm(crowd, step, scene.name);
@@ -149,11 +150,12 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
   return (
     <article className="stage">
       <header>
-        <h2>{scene.name}</h2>
+        <h2>{scene.name}{doors.state === 'closed' && <small> {at === null ? '지금' : hour(at)} 문 닫음 ({doors.dayOff ? '이날 쉬어요' : sayHours(doors)})</small>}</h2>
+        <p className="told">AI의 말 “{phrase.words.join(' ')}{phrase.cut && '…'}”</p>
         <p>출처: <a className="src" href={scene.questionUrl}>GenRank.com “{scene.source}” 질문</a> <span className="wk">({scene.week})</span></p>
       </header>
       <div className="floor" ref={floor}>
-        <Says text={scene.text} word={scene.word} crowd={crowd} at={at} entered={entered} lean={lean} />
+        <Says text={scene.text} word={scene.word} crowd={crowd} at={at} lean={lean} />
         {steps.length > 1 && (
           <>
             <button type="button" className="next" onClick={() => go(next)}>
@@ -168,7 +170,6 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
 
       <dl className="reading" aria-live="polite">
         <div><dt>{at === null ? '지금' : '예측'}</dt><dd>{at === null ? clock(crowd.at) : hour(at)}</dd></div>
-        {doors.state === 'closed' && <div className="shut"><dt>{doors.dayOff ? '이날 쉬어요' : sayHours(doors)}</dt><dd>문 닫음</dd></div>}
         <div><dt>{scene.name === scene.area ? '사람 수' : `${scene.area} 일대`}</dt><dd>{about(value)}</dd></div>
         <div className={LEVEL_CLASS[value.level]}><dt>붐비는 정도</dt><dd>{value.level}</dd></div>
       </dl>
