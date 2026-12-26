@@ -495,7 +495,13 @@ select {
 .sky-mark .full { fill: currentColor; fill-opacity: .22; }
 .sky-mark .fall { stroke-width: 2.4; }
 .bars em { display: block; height: 22px; font-size: 16px; line-height: 22px; color: var(--soft); }
-.proof .bars.mini button { grid-template-rows: 46px 24px 22px; }
+.proof .bars.heads { margin-top: 12px; }
+.proof .bars.heads button { display: block; padding: 0 1px; }
+.proof .bars.heads button > span { max-width: 26px; padding: 3px 1px 1px; border-radius: 0; background: none; box-shadow: none; }
+.heads .stack { display: block; width: 100%; height: auto; fill: var(--c); stroke: var(--l3); stroke-width: .9; }
+.heads .l3 .stack { stroke: none; }
+.heads small { display: block; }
+.unit { margin-top: 4px; font-size: 13px; color: var(--soft); }
 .proof .bars button[aria-pressed='true'] em { color: var(--ink); }
 .free { margin-top: 6px; font-size: 15px; }
 .free b { font-weight: 700; }

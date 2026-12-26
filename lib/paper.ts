@@ -85,6 +85,19 @@ export function clip(text: string, claim: string, after = 16) {
   return { before: start ? '…' : '', tail: words.length ? `${tail}…` : tail };
 }
 
+const UNITS = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000];
+/** 사람 그림을 가장 높이 쌓는 수 */
+export const TALLEST = 10;
+
+/** 사람 그림 하나가 몇 명인지. 가장 많은 때도 열 명 안으로 쌓이게 한다. */
+export const headUnit = (crowd: Crowd) => {
+  const most = Math.max(...stepsOf(crowd).map((at) => crowdAt(crowd, at)!.max));
+  return UNITS.find((u) => most / u <= TALLEST) ?? 50_000;
+};
+
+/** 쌓을 사람 그림의 수. 사람이 아주 적어도 하나는 세운다. */
+export const headsAt = (value: Range, unit: number) => Math.max(1, Math.round(value.max / unit));
+
 /** AI에게 그대로 붙여 넣는 말 */
 export const tellAi = (a: { asked: string; name: string; claim: string; turn: string; peak: Range; url: string }) =>
   `“${a.asked}”라는 질문에 AI가 ${josa(a.name, '을', '를')} 두고 “${a.claim}”라고 쓴 적이 있어. 그런데 서울시 자료로는 ${a.turn}. 많을 때는 최대 ${people(a.peak.max)}이야. 몇 시에 가면 덜 붐비는지도 함께 말해 줘.\n근거: ${a.url}`;

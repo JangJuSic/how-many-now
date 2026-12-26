@@ -15,7 +15,7 @@ import { airOf, skyAt } from '../lib/air.ts';
 import { alarmFile } from '../lib/alarm.ts';
 import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor, whenTrue } from '../lib/stage.ts';
-import { byClarity, claimOf, clip, josa, report, tellAi } from '../lib/paper.ts';
+import { byClarity, claimOf, clip, headsAt, josa, report, tellAi, headUnit } from '../lib/paper.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-24T06:33:00+09:00');
@@ -415,6 +415,12 @@ test('시각별 날씨를 읽고, 모르는 값은 뺀다', () => {
   assert.equal(skyAt(air, null, now)?.sky, '맑음');
   assert.equal(skyAt(air, null, now + 86400e3), undefined);
   assert.equal(skyAt({}, null, now), undefined);
+});
+
+test('사람 그림은 가장 많은 때도 열 개 안으로 쌓고, 아주 적어도 하나는 세운다', () => {
+  const crowd = (...max: number[]): Crowd => ({ min: 0, max: max[0], level: '여유', at: 0, forecast: max.slice(1).map((m, i) => ({ min: 0, max: m, level: '여유', at: i + 1 })) });
+  assert.deepEqual([headUnit(crowd(900, 4000)), headUnit(crowd(100, 5500)), headUnit(crowd(30_000, 88_000)), headUnit(crowd(100))], [500, 1000, 10_000, 10]);
+  assert.deepEqual([900, 4000, 100].map((max) => headsAt({ min: 0, max }, 500)), [2, 8, 1]);
 });
 
 test('긴 답은 그 말의 앞뒤만 남긴다', () => {

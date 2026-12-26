@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { skyAt, type Air } from '../lib/air.ts';
 import { about, clock, crowdAt, hour, people, shortHour } from '../lib/crowd.ts';
 import type { Article } from '../lib/issue.ts';
-import { clip, josa, tellAi } from '../lib/paper.ts';
+import { clip, headsAt, josa, tellAi, headUnit } from '../lib/paper.ts';
 import { stepsOf } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
+import { People } from './People.tsx';
 import { Picture } from './Picture.tsx';
 import { Share } from './Share.tsx';
 import { SkyMark } from './SkyMark.tsx';
@@ -69,7 +70,8 @@ function Lead({ a, air: given }: { a: Article; air?: Air }) {
   const [air, setAir] = useState(given);
   const meetings = useMeetings();
   const value = crowdAt(crowd, at)!;
-  const top = Math.max(...steps.map((s) => crowdAt(crowd, s)!.max), 1);
+  const unit = headUnit(crowd);
+  const rows = Math.max(...steps.map((s) => headsAt(crowdAt(crowd, s)!, unit)));
 
   useEffect(() => {
     if (given?.at) return;
@@ -113,13 +115,13 @@ function Lead({ a, air: given }: { a: Article; air?: Air }) {
           <div><dt>날씨</dt><dd>{sky ? <><SkyMark sky={sky.sky} /> {sky.sky} <small>{sky.temp}도</small></> : air ? '모름' : '…'}</dd></div>
         </dl>
         {steps.length > 1 && (
-          <div className="bars mini" role="group" aria-label="시각 고르기">
+          <div className="bars heads" role="group" aria-label="시각 고르기">
             {steps.map((s, i) => {
               const v = crowdAt(crowd, s)!;
               const w = skyAt(air, s, crowd.at);
               return (
                 <button key={i} type="button" aria-pressed={s === at} onClick={() => setAt(s)} aria-label={`${s === null ? '지금' : hour(s)} ${about(v)}, ${v.level}${w ? `, ${w.sky}` : ''}`}>
-                  <span className={LEVEL_CLASS[v.level]} style={{ height: `${Math.max(6, (v.max / top) * 100)}%` }} />
+                  <span className={LEVEL_CLASS[v.level]}><People count={headsAt(v, unit)} rows={rows} /></span>
                   <small>{s === null ? '지금' : i % 3 === 0 ? shortHour(s) : ''}</small>
                   <em>{w && <SkyMark sky={w.sky} />}</em>
                 </button>
@@ -127,6 +129,7 @@ function Lead({ a, air: given }: { a: Article; air?: Air }) {
             })}
           </div>
         )}
+        {steps.length > 1 && <p className="unit">사람 하나는 약 {people(unit)}, 진할수록 붐벼요</p>}
         <p className="free">
           <b>가기 좋은 때</b> {r.best === undefined ? `${crowd.forecast.length}시간 안에는 없음` : r.best === null ? '지금' : <>{hour(r.best)}{bestSky && <>, <SkyMark sky={bestSky.sky} /> {bestSky.sky} {bestSky.temp}도</>}</>}
         </p>
