@@ -497,6 +497,11 @@ select {
 .bars em { display: block; height: 22px; font-size: 16px; line-height: 22px; color: var(--soft); }
 .proof .bars.mini button { grid-template-rows: 46px 24px 22px; }
 .proof .bars button[aria-pressed='true'] em { color: var(--ink); }
+.spots { display: flex; gap: 6px; margin: 0 calc(50% - 50vw); padding: 10px max(20px, calc(50vw - 50%)) 0; overflow-x: auto; scrollbar-width: none; list-style: none; font-family: 'Gothic A1', 'Noto Sans KR', sans-serif; }
+.spots button { min-height: 44px; padding: 0 13px; border: 1px solid var(--line); background: none; font-size: 14.5px; font-weight: 700; white-space: nowrap; }
+.spots button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: #fff; }
+.proof .now-air { margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); }
+.proof .now-air dd { font-size: 15.5px; }
 .free { margin-top: 6px; font-size: 15px; }
 .free b { font-weight: 700; }
 .free small { color: var(--soft); }

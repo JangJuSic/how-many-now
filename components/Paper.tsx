@@ -22,6 +22,15 @@ const SHORTS = 2;
 export function Paper({ articles, first, air }: { articles: Article[]; /** 맨 앞에 실을 곳 */ first: string; /** 맨 앞 기사의 지금 먼지와 날씨 */ air?: Air }) {
   const [slug, setSlug] = useState(first);
   const top = useRef<HTMLDivElement>(null);
+  const spots = useRef<HTMLUListElement>(null);
+  // 고른 곳이 줄 밖에 있으면 줄만 옆으로 옮긴다.
+  useEffect(() => {
+    const row = spots.current;
+    const on = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !on) return;
+    const [box, line] = [on.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (box.left < line.left || box.right > line.right) row.scrollLeft += box.left - line.left - (line.width - box.width) / 2;
+  }, [slug]);
   const lead = articles.find((a) => a.slug === slug) ?? articles[0];
   const show = (next: string) => {
     setSlug(next);
@@ -33,6 +42,9 @@ export function Paper({ articles, first, air }: { articles: Article[]; /** 맨 �
   const right = rest.filter((a) => a.report.kind === 'keep');
   return (
     <>
+      <ul className="spots" ref={spots} aria-label="장소 고르기">
+        {articles.map((a) => <li key={a.slug}><button type="button" aria-pressed={a === lead} onClick={() => setSlug(a.slug)}>{a.name}</button></li>)}
+      </ul>
       <div className="front" ref={top} tabIndex={-1}><Lead key={lead.slug} a={lead} air={lead.slug === first ? air : undefined} /></div>
       <div className="inside">
         {wrong.length > 0 && (
@@ -131,7 +143,11 @@ function Lead({ a, air: given }: { a: Article; air?: Air }) {
           <b>가기 좋은 때</b> {r.best === undefined ? `${crowd.forecast.length}시간 안에는 없음` : r.best === null ? '지금' : <>{hour(r.best)}{bestSky && <>, <SkyMark sky={bestSky.sky} /> {bestSky.sky} {bestSky.temp}도</>}</>}
         </p>
         {air?.at && (
-          <p className="free"><b>지금</b> {nowSky && <><SkyMark sky={nowSky} /> {nowSky} </>}{air.temp !== undefined && `${Math.round(air.temp)}도`}{air.dust && air.dust.label === air.fine?.label ? `, 미세·초미세먼지 ${air.dust.label}` : <>{air.dust && `, 미세먼지 ${air.dust.label}`}{air.fine && `, 초미세먼지 ${air.fine.label}`}</>} <small>{air.at}</small></p>
+          <dl className="now-air">
+            <div><dt>지금 날씨</dt><dd>{nowSky && <><SkyMark sky={nowSky} /> {nowSky} </>}{air.temp !== undefined && <small>{Math.round(air.temp)}도</small>}</dd></div>
+            <div><dt>미세먼지</dt><dd>{air.dust ? <>{air.dust.label} <small>{air.dust.value}</small></> : '모름'}</dd></div>
+            <div><dt>초미세먼지</dt><dd>{air.fine ? <>{air.fine.label} <small>{air.fine.value}</small></> : '모름'}</dd></div>
+          </dl>
         )}
       </div>
       <div className="actions">
@@ -153,7 +169,7 @@ function Lead({ a, air: given }: { a: Article; air?: Air }) {
       <details className="fold">
         <summary>AI의 답과 사람 수 기준</summary>
         <p>질문: “{a.asked}”<br />{a.ai}의 답: “{a.text}”{a.entityUrl && <> <a className="src" href={a.entityUrl}>GenRank.com에서 {a.name} 더 보기</a></>}</p>
-        <p>사람 수는 {a.area ?? a.name} 전체의 추정값 가운데 큰 쪽이고, 날씨는 서울시 자료에 실린 시각별 예보예요. 지금 하늘은 한 시간 안의 예보로 봐요.</p>
+        <p>사람 수는 {a.area ?? a.name} 전체의 추정값 가운데 큰 쪽이고, 날씨는 서울시 자료에 실린 시각별 예보예요.{air?.at && ` 먼지는 ${air.at}에 잰 값이에요.`} 지금 하늘은 한 시간 안의 예보로 봐요.</p>
       </details>
     </article>
   );
