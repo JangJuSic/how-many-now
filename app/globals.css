@@ -242,6 +242,11 @@ mark { background: none; color: inherit; text-decoration: underline 3px var(--l3
 .floor .prev { left: 0; bottom: 0; }
 .floor .prev span { background: #fff; color: var(--ink); }
 .floor .next:active span { opacity: .8; }
+.floor .hear { z-index: 201; top: 0; left: 50%; transform: translateX(-50%); }
+.floor .hear span { border-color: var(--ink); background: #fff; color: var(--ink); }
+.floor .hear[aria-pressed='true'] span { background: var(--ink); color: #fff; }
+.heard { padding: 9px 14px; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.45; color: var(--soft); }
+.heard b { display: block; font-size: 16px; color: var(--ink); }
 .mini { margin-top: 12px; }
 .bars.mini button { grid-template-rows: 46px 24px; }
 .actions > button:first-child { flex: 2; }

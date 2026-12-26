@@ -7,11 +7,13 @@ import { doorsAt, sayHours } from '../lib/doors.ts';
 import { about, clock, crowdAt, hour, type Crowd } from '../lib/crowd.ts';
 import { overText, phraseIn, signFor, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, type Near, nextCalm, stepsOf, whenTrue } from '../lib/stage.ts';
+import { HEARD } from '../lib/murmur.ts';
 import { useMeetings } from './promises.ts';
 import { Picture } from './Picture.tsx';
 import { Said } from './Said.tsx';
 import { Scene as Says } from './Scene.tsx';
 import { Share } from './Share.tsx';
+import { useSound } from './sound.ts';
 import { mapUrl } from './Why.tsx';
 
 export type Scene = {
@@ -42,7 +44,7 @@ const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔:
 const when = (at: number | null) => (at === null ? '지금' : hour(at));
 const to = (at: number | null) => (at === null ? '지금으로' : `${hour(at)}로`);
 
-/** AI의 말을 그 시각의 사람들이 덮는다. 누르면 한 시간씩 지나가고, 여유로운 때에 말이 읽힌다. */
+/** AI의 말을 그 시각의 사람들이 덮는다. 누르면 한 시간씩 지나가고, 여유로운 때에 말이 읽힌다. 소리를 켜면 말이 웅성거림에 묻힌다. */
 export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; crowds: Record<string, Crowd>; /** 서버가 먼저 받아 둔 먼지와 날씨 */ air?: Air; onNext: () => void }) {
   const { crowd } = scene;
   const steps = useMemo(() => stepsOf(crowd), [crowd]);
@@ -101,6 +103,8 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
   const instead = calm ? undefined : calmerNear(scene.near, crowds, at, value);
   const top = Math.max(...steps.map((s) => crowdAt(crowd, s)!.max), 1);
 
+  const sound = useSound(phrase.words.join(' '), value.level, value.max / top, goal !== undefined);
+
   const query = at === null ? '' : `?at=${at}`;
 
   const go = (next: number) => {
@@ -133,7 +137,11 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
             {step > 0 && !previewing && <button type="button" className="prev" onClick={() => go(step - 1)}><span>‹ {to(steps[step - 1])}</span></button>}
           </>
         )}
+        <button type="button" className="hear" aria-pressed={sound.on} onClick={() => { setTouched(true); sound.toggle(); }}><span>{sound.on ? '소리 끄기' : '이 말, 거기서도 들릴까?'}</span></button>
       </div>
+      {sound.on && (
+        <p className="heard" role="status"><b>{at === null ? '지금' : hour(at)} {value.level}: {HEARD[value.level]}.</b> 웅성거림은 잰 소리가 아니라 사람 수로 만든 소리예요.{sound.mute && ' 이 기기에는 한국어 목소리가 없어 웅성거림만 나와요.'}</p>
+      )}
 
       <dl className="reading" aria-live="polite">
         <div><dt>{at === null ? '지금' : '예측'}</dt><dd>{at === null ? clock(crowd.at) : hour(at)}</dd></div>

@@ -13,6 +13,7 @@ import { collect, entityUrl, readWeek } from '../lib/answers.ts';
 import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
 import { alarmFile } from '../lib/alarm.ts';
 import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
+import { loudness, murmur } from '../lib/murmur.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor, whenTrue } from '../lib/stage.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
@@ -352,4 +353,16 @@ test("AI의 말이 언제 맞는지는 '여유'인 시간만 센다", () => {
   // 문 닫은 곳은 사람이 적어도 맞는 때로 세지 않는다
   const night = { ...crowd('여유', '여유'), at: Date.parse('2026-12-24T23:00:00+09:00') };
   assert.equal(whenTrue({ ...night, forecast: [{ ...night.forecast[0], at: night.at + 3600e3 }] }, '국립중앙박물관')[0], '지금은 들어갈 수 없어요.');
+});
+
+test('웅성거림은 끊기지 않고 이어지며, 붐빌수록 커진다', () => {
+  const rms = (a: Float32Array) => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+  const wave = murmur(8000, 2, 6);
+  assert.deepEqual(wave, murmur(8000, 2, 6));
+  assert.ok(Math.abs(rms(wave) - 0.1) < 0.001);
+  // 끝과 처음 사이가 소리 안의 가장 큰 변화보다 크지 않다
+  const jumps = wave.slice(1).map((v, i) => Math.abs(v - wave[i]));
+  assert.ok(Math.abs(wave[0] - wave.at(-1)!) <= jumps.reduce((a, b) => Math.max(a, b), 0));
+  const sizes = (['여유', '보통', '약간 붐빔', '붐빔'] as const).flatMap((l) => [loudness(l, 0), loudness(l, 1)]);
+  assert.deepEqual(sizes, [...sizes].sort((a, b) => a - b));
 });
