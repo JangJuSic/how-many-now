@@ -6,19 +6,15 @@ import type { App } from './app.ts';
 import { AirStrip, count, Origin } from './parts.tsx';
 import css from './screens.module.css';
 
-/** 한 줄에 서는 사람 그림의 가장 많은 수 */
-const ROOM = 8;
-const UNITS = [1, 2, 5].flatMap((n) => [1, 10, 100, 1000, 10_000].map((z) => n * z)).sort((a, b) => a - b);
 /** 나이는 재서 셀 수 없는 어림이라 끝자리를 둥글린다. */
 const rough = (n: number) => { const z = n >= 1000 ? 100 : n >= 100 ? 10 : 1; return Math.round(n / z) * z; };
 
-/** 나이대의 사람 그림. 아이는 작고, 70대 이상은 지팡이를 짚는다. */
+/** 나이대의 사람 그림. 아이는 작다. */
 const Person = ({ age }: { age: number }) => (
-  <svg viewBox="0 0 34 40" aria-hidden="true">
+  <svg viewBox="0 0 30 40" aria-hidden="true">
     <g transform={`translate(${[4.8, 2, 0][age] ?? 0} ${[12.8, 5.2, 0][age] ?? 0}) scale(${[0.68, 0.87, 1][age] ?? 1})`}>
       <circle cx="15" cy="9" r="7.5" /><path d="M2 40V31c0-8 5-12 13-12s13 4 13 12v9z" />
     </g>
-    {age === 7 && <path className={css.cane} d="M32 40V26c0-3-4-3-4 0" />}
   </svg>
 );
 
@@ -35,7 +31,6 @@ export function CrowdScreen({ app }: { app: App }) {
   const ages = agesAt(board, spot, at);
   const top = Math.max(...(ages?.map((a) => a.count) ?? [0]));
   const leader = ages?.find((a) => a.count === top)?.label;
-  const each = UNITS.find((u) => top / u <= ROOM) ?? UNITS.at(-1)!;
 
   const told = board.told[spot.name];
   // 큰 글자에는 말이 끊기는 곳까지만 쓴다.
@@ -56,12 +51,14 @@ export function CrowdScreen({ app }: { app: App }) {
           <h2 className={css.total}>{when} 최대 {count(value.max)}{ages && <span><b>{leader}</b>{leader!.endsWith('대') ? '가' : '이'} 가장 많아요</span>}</h2>
           {ages ? (
             <>
-              <p className={css.fine}>그림 하나가 약 {count(each)}이에요.{at > 0 && ' 서울시 예측에는 나이가 없어서, 예측한 사람 수를 지금의 나이 비율로 나눈 어림이에요.'}</p>
+              {at > 0 && <p className={css.fine}>서울시 예측에는 나이가 없어서, 예측한 사람 수를 지금의 나이 비율로 나눈 어림이에요.</p>}
               <ul className={css.ages}>
                 {ages.map((a, i) => (
                   <li key={a.label} data-most={a.count === top || undefined}>
-                    <p><b>{a.label}</b>약 {count(rough(a.count))}</p>
-                    <span data-few={a.count < each / 2 || undefined}>{Array.from({ length: Math.max(1, Math.round(a.count / each)) }, (_, k) => <Person key={k} age={i} />)}</span>
+                    <Person age={i} />
+                    <b>{a.label}</b>
+                    <strong>약 {count(rough(a.count))}</strong>
+                    <i><i style={{ width: `${(a.count / top) * 100}%` }} /></i>
                   </li>
                 ))}
               </ul>
