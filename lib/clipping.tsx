@@ -1,7 +1,8 @@
 import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { clock, people } from './crowd.ts';
+import { skyAt, type Air } from './air.ts';
+import { clock, hour, people } from './crowd.ts';
 import type { Article } from './issue.ts';
 import { dateline, josa } from './paper.ts';
 
@@ -23,7 +24,7 @@ async function clipping(size: { width: number; height: number }, lines: Lines, d
   const room = size.width - pad * 2;
   const fit = (text: string, most: number) => Math.min(most, Math.floor((room / Math.max(1, text.length)) * 1.12));
   const claim = `“${lines.claim}”`;
-  const big = Math.min(fit(claim, wide ? 124 : 150), fit(lines.turn, wide ? 124 : 150));
+  const big = Math.min(fit(claim, wide ? 88 : 150), fit(lines.turn, wide ? 88 : 150));
   return new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', background: '#f1f2f1', color: INK, display: 'flex', flexDirection: 'column', padding: pad, fontFamily: 'Latin, Korean', fontWeight: 800, wordBreak: 'keep-all' }}>
@@ -32,13 +33,13 @@ async function clipping(size: { width: number; height: number }, lines: Lines, d
           <span style={{ fontSize: wide ? 28 : 32 }}>{date}</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center' }}>
-          <span style={{ fontSize: wide ? 56 : 72, lineHeight: 1.3 }}>{lines.over}</span>
+          <span style={{ fontSize: wide ? 50 : 72, lineHeight: 1.3 }}>{lines.over}</span>
           <div style={{ display: 'flex', position: 'relative', alignSelf: 'flex-start' }}>
             <span style={{ fontSize: big, lineHeight: 1.35 }}>{claim}</span>
             {lines.struck && <div style={{ position: 'absolute', left: 0, right: 0, top: big * 0.68, height: Math.round(big / 10), background: RED }} />}
           </div>
           <span style={{ fontSize: big, lineHeight: 1.35, color: lines.struck ? RED : INK }}>{lines.turn}</span>
-          {lines.under && <span style={{ marginTop: 20, fontSize: wide ? 36 : 46, lineHeight: 1.45 }}>{lines.under}</span>}
+          {lines.under && <span style={{ marginTop: wide ? 6 : 20, fontSize: wide ? 34 : 46, lineHeight: 1.45 }}>{lines.under}</span>}
         </div>
         <span style={{ borderTop: `2px solid ${INK}`, paddingTop: 14, fontSize: wide ? 24 : 28, lineHeight: 1.4 }}>{lines.foot}</span>
       </div>
@@ -48,15 +49,17 @@ async function clipping(size: { width: number; height: number }, lines: Lines, d
 }
 
 /** 기사 한 편의 그림 */
-export const articleImage = (a: Article, size: { width: number; height: number }) =>
-  clipping(size, {
+export const articleImage = (a: Article, size: { width: number; height: number }, air?: Air) => {
+  const sky = skyAt(air, a.report.worst, a.crowd.at);
+  return clipping(size, {
     over: josa(a.name, '은', '는'),
     claim: a.claim,
     struck: a.report.kind !== 'keep',
     turn: a.report.turn,
-    under: size.height > 700 ? `${a.ai}의 말입니다. 많을 때는 최대 ${people(a.report.peak.max)}입니다.${a.area ? ` (${a.area} 전체)` : ''}` : undefined,
-    foot: `지금 가도 될까? AI의 말: GenRank.com, 사람 수: 서울시 (${clock(a.crowd.at)} 자료)`,
+    under: `${a.report.worst === null ? '지금' : hour(a.report.worst)} 최대 ${people(a.report.peak.max)}${sky ? `, ${sky.sky} ${sky.temp}도` : ''}`,
+    foot: `AI의 말: GenRank.com (${a.ai}), 사람 수와 날씨: 서울시${a.area && size.height > 700 ? `, ${a.area} 전체` : ''}, ${clock(a.crowd.at)}`,
   }, dateline(a.crowd.at), 300);
+};
 
 /** 특정한 곳을 말하지 않는 표지 */
 export const coverImage = (size: { width: number; height: number }) =>

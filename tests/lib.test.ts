@@ -11,10 +11,11 @@ import { PLACES } from '../lib/places.ts';
 import { quietQuotes } from '../lib/quotes.ts';
 import { collect, entityUrl, readWeek } from '../lib/answers.ts';
 import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
+import { airOf, skyAt } from '../lib/air.ts';
 import { alarmFile } from '../lib/alarm.ts';
 import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor, whenTrue } from '../lib/stage.ts';
-import { byClarity, claimOf, josa, report, tellAi } from '../lib/paper.ts';
+import { byClarity, claimOf, clip, josa, report, tellAi } from '../lib/paper.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
 const now = Date.parse('2026-12-24T06:33:00+09:00');
@@ -364,21 +365,23 @@ test('정정 기사는 언제부터 붐비는지, 가장 많을 때, 여유로�
   const r = report(dayFrom('10:00', '여유', '여유', '보통', '약간 붐빔', '붐빔'), '이태원')!;
   assert.equal(r.kind, 'fix');
   assert.equal(r.turn, '오후 1시부터 약간 붐빕니다');
-  assert.equal(r.body, '서울시 예측으로는 오후 1시부터 약간 붐빕니다. 오후 2시에는 최대 1,400명이 모여 붐빕니다. 여유로운 때는 지금부터 낮 12시 전까지입니다.');
-  assert.equal(r.calm, undefined);
+  assert.equal(r.best, null);
+  assert.deepEqual([r.worst, r.peak.max], [Date.parse('2026-12-24T14:00:00+09:00'), 1400]);
 });
 
 test('지금 붐비면 다시 여유로워지는 때를 알린다', () => {
   const r = report(dayFrom('20:00', '붐빔', '약간 붐빔', '보통', '보통', '여유'), '이태원')!;
   assert.equal(r.turn, '지금 붐빕니다');
-  assert.match(r.body, /지금 최대 1,000명이 있습니다\. 여유로운 때는 내일 밤 12시부터입니다\.$/);
-  assert.equal(r.calm, Date.parse('2026-12-25T00:00:00+09:00'));
-  assert.match(report(dayFrom('10:00', '붐빔', '보통'), '이태원')!.body, /앞으로 1시간 안에는 여유로운 때가 없습니다/);
+  assert.equal(r.best, Date.parse('2026-12-25T00:00:00+09:00'));
+  // 새벽보다 낮의 여유로운 때를 권한다
+  const dawn = report(dayFrom('06:00', '붐빔', '여유', '여유', '여유', '여유'), '이태원')!;
+  assert.equal(dawn.best, Date.parse('2026-12-24T09:00:00+09:00'));
+  assert.equal(report(dayFrom('10:00', '붐빔', '보통'), '이태원')!.best, undefined);
 });
 
 test('보통까지만 오르면 붐빈다고 하지 않고, 내내 여유로우면 고칠 것이 없다고 쓴다', () => {
   const note = report(dayFrom('10:00', '여유', '보통', '보통'), '이태원')!;
-  assert.deepEqual([note.kind, note.turn], ['note', '오전 11시부터 ‘보통’입니다']);
+  assert.deepEqual([note.kind, note.turn], ['note', '오전 11시부터 보통 수준입니다']);
   const keep = report(dayFrom('10:00', '여유', '여유', '여유'), '이태원')!;
   assert.deepEqual([keep.kind, keep.turn], ['keep', '고칠 것이 없습니다']);
   assert.equal(report(dayFrom('10:00', '여유'), '이태원')!.kind, 'keep');
@@ -398,4 +401,23 @@ test('제목에 쓰는 AI의 말과 조사', () => {
   const said = [{ word: '고즈넉', text: 'ㄱ', week: '2026-12-20' }, { word: '붐비지 않', text: 'ㄴ', week: '2026-12-06' }];
   assert.equal([...said].sort(byClarity)[0].text, 'ㄴ');
   assert.match(tellAi({ asked: '갈 곳?', name: '서울숲', claim: '한산하게', turn: '오후 2시부터 약간 붐빕니다', peak: { min: 1, max: 4000 }, url: 'https://x' }), /서울숲을 두고 “한산하게”.*최대 4,000명/);
+});
+
+test('시각별 날씨를 읽고, 모르는 값은 뺀다', () => {
+  const d = real();
+  const hourly = (at: string, sky: string, falling = '없음') => ({ FCST_DT: at, TEMP: '-4', PRECPT_TYPE: falling, SKY_STTS: sky });
+  d.CITYDATA.WEATHER_STTS[0].FCST24HOURS = [hourly('202612240700', '맑음'), hourly('202612240800', '구름많음'), hourly('202612240900', '흐림', '눈'), hourly('202612241000', '흐림', '비/눈'), hourly('202612241100', '?'), {}];
+  const r = parseLive(d, NAME, now);
+  assert.ok(r.ok);
+  assert.deepEqual(r.live.skies.map((s) => s.sky), ['맑음', '구름 많음', '눈', '비나 눈']);
+  const air = airOf(r);
+  assert.deepEqual(skyAt(air, Date.parse('2026-12-24T08:00:00+09:00'), now), { at: Date.parse('2026-12-24T08:00:00+09:00'), temp: -4, sky: '구름 많음' });
+  assert.equal(skyAt(air, null, now)?.sky, '맑음');
+  assert.equal(skyAt(air, null, now + 86400e3), undefined);
+  assert.equal(skyAt({}, null, now), undefined);
+});
+
+test('긴 답은 그 말의 앞뒤만 남긴다', () => {
+  assert.deepEqual(clip('설명이 있고 붐비지 않아 여유롭게 관람 가능하며, 시설도 좋음.', '붐비지 않아'), { before: '…', tail: '여유롭게 관람 가능하며…' });
+  assert.deepEqual(clip('조용한 산책로.', '조용한'), { before: '', tail: '산책로' });
 });

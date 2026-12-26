@@ -14,7 +14,12 @@ export type Crowd = Range & {
 
 export type Event = { name: string; place: string; until: string; url: string };
 
+/** 한 시각의 날씨 예보. sky는 비나 눈이 오면 그것, 안 오면 하늘 상태다. */
+export type Sky = { at: number; temp: number; sky: string };
+
 export type Live = Crowd & {
+  /** 앞으로 24시간의 시각별 예보 */
+  skies: Sky[];
   /** 서울시가 빈 값을 다른 값으로 채운 경우 */
   replaced: boolean;
   /** 나이대 비율(%), 10대 미만부터 70대 이상까지 */
@@ -63,6 +68,19 @@ export function parseCrowd(p: any, now: number): CrowdResult {
   return { ok: true, crowd: { level: p.AREA_CONGEST_LVL, min, max, at, forecast } };
 }
 
+const SKIES: Record<string, string> = { 맑음: '맑음', 구름많음: '구름 많음', 흐림: '흐림' };
+
+/** 시각별 날씨 예보. 모르는 값이 온 시각은 뺀다. */
+function parseSkies(list: any): Sky[] {
+  return (Array.isArray(list) ? list : []).flatMap((f: any) => {
+    const m = String(f?.FCST_DT ?? '').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+    const temp = decimal(f?.TEMP);
+    const falling = String(f?.PRECPT_TYPE ?? '').trim();
+    const sky = /[비눈빗]/.test(falling) ? falling.replace('/', '나 ') : SKIES[f?.SKY_STTS];
+    return m && !Number.isNaN(temp) && sky ? [{ at: Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+09:00`), temp, sky }] : [];
+  });
+}
+
 const AGES = ['10살 미만', '10대', '20대', '30대', '40대', '50대', '60대', '70대 이상'];
 
 function parseEvents(list: any, now: number): Event[] {
@@ -106,6 +124,7 @@ export function parseLive(body: any, name: string, now: number): LiveResult {
     ok: true,
     live: {
       ...result.crowd,
+      skies: parseSkies(w?.FCST24HOURS),
       replaced: p.REPLACE_YN === 'Y',
       ages: rates.some((r) => Number.isNaN(r.rate)) ? undefined : rates,
       visitors: Number.isNaN(visitors) ? undefined : visitors,

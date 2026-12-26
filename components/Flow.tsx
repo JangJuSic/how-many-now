@@ -222,7 +222,7 @@ export function Flow({ stops: given, times: givenTimes, hours, crowds, places, a
                   <th scope="row">{stops[s].name}</th>
                   <td>{cell(a?.dust)}</td>
                   <td>{cell(a?.fine)}</td>
-                  <td>{a?.temp !== undefined ? <><b>{a.temp}도</b><small>{!a.rain ? '' : a.rain === '없음' ? '비·눈 안 옴' : a.rain}</small></> : a ? '모름' : '…'}</td>
+                  <td>{a?.temp !== undefined ? <><b>{a.temp}도</b><small>{!a.rain ? '' : a.rain === '없음' ? a.skies?.[0]?.sky ?? '비·눈 안 옴' : a.rain}</small></> : a ? '모름' : '…'}</td>
                 </tr>
               );
             })}

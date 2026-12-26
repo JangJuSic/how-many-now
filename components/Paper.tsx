@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import type { Air } from '../lib/air.ts';
+import { skyAt, type Air } from '../lib/air.ts';
 import { about, clock, crowdAt, hour, people, shortHour } from '../lib/crowd.ts';
 import type { Article } from '../lib/issue.ts';
-import { josa, tellAi } from '../lib/paper.ts';
+import { clip, josa, tellAi } from '../lib/paper.ts';
 import { stepsOf } from '../lib/stage.ts';
 import { useMeetings } from './promises.ts';
 import { Picture } from './Picture.tsx';
-import { Said } from './Said.tsx';
 import { Share } from './Share.tsx';
+import { SkyMark } from './SkyMark.tsx';
 
 const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔: 'l3' } as const;
 const pathOf = (a: Article) => `/fix/${encodeURIComponent(a.slug)}`;
@@ -39,7 +39,7 @@ export function Paper({ articles, first, air }: { articles: Article[]; /** 맨 �
           <section>
             <h2 className="hidden">다른 정정 기사</h2>
             <ul className="shorts">
-              {wrong.slice(0, SHORTS).map((a) => <li key={a.slug}><Headline a={a} onShow={show} /><p>{a.ai}의 말과 달리, 많을 때는 최대 {people(a.report.peak.max)}입니다.</p><Source a={a} /></li>)}
+              {wrong.slice(0, SHORTS).map((a) => <li key={a.slug}><Headline a={a} onShow={show} /><p>최대 {people(a.report.peak.max)}</p><Source a={a} /></li>)}
             </ul>
             <ul className="briefs">{wrong.slice(SHORTS).map((a) => <li key={a.slug}><Headline a={a} onShow={show} /><Source a={a} /></li>)}</ul>
           </section>
@@ -47,8 +47,7 @@ export function Paper({ articles, first, air }: { articles: Article[]; /** 맨 �
         {right.length > 0 && (
           <section className="kept-true">
             <h2>고칠 것이 없는 말</h2>
-            <p>앞으로 {right[0].crowd.forecast.length}시간 가운데 갈 수 있는 때는 모두 여유롭습니다.</p>
-            <ul className="briefs">{right.map((a) => <li key={a.slug}><button type="button" onClick={() => show(a.slug)}><b>{a.name}</b> “{a.claim}”</button>{a.area && <p>{a.area} 전체의 사람 수로 봤습니다.</p>}<Source a={a} /></li>)}</ul>
+            <ul className="briefs">{right.map((a) => <li key={a.slug}><button type="button" onClick={() => show(a.slug)}><b>{a.name}</b> “{a.claim}”</button><Source a={a} /></li>)}</ul>
           </section>
         )}
       </div>
@@ -60,7 +59,7 @@ const Headline = ({ a, onShow }: { a: Article; onShow: (slug: string) => void })
   <h3><button type="button" onClick={() => onShow(a.slug)}>{a.name} <del>“{a.claim}”</del> <ins>{a.report.turn}</ins></button></h3>
 );
 
-const Source = ({ a }: { a: Article }) => <p className="from"><a className="src" href={a.questionUrl}>GenRank.com “{a.source}”</a> <span className="wk">({a.week})</span></p>;
+const Source = ({ a }: { a: Article }) => <p className="from"><a className="src" href={a.questionUrl}>GenRank “{a.source}”</a></p>;
 
 function Lead({ a, air: given }: { a: Article; air?: Air }) {
   const { report: r, crowd } = a;
@@ -85,12 +84,19 @@ function Lead({ a, air: given }: { a: Article; air?: Air }) {
     const url = new URL(pathOf(a), window.location.origin).href;
     try {
       await navigator.clipboard.writeText(tellAi({ ...a, turn: r.turn, peak: r.peak, url }));
-      setTold('복사했어요. 쓰는 AI에게 붙여 넣으세요');
+      setTold('복사했어요. AI에게 붙여 넣으세요');
     } catch {
       setTold('복사하지 못했어요');
     }
   };
-  const then = r.calm === undefined ? undefined : crowdAt(crowd, r.calm)!;
+  const sky = skyAt(air, at, crowd.at);
+  const bestSky = r.best === undefined ? undefined : skyAt(air, r.best, crowd.at);
+  // 비나 눈은 방금 잰 값을, 하늘은 한 시간 안의 예보를 쓴다.
+  const nowSky = air?.rain && air.rain !== '없음' ? air.rain : skyAt(air, null, crowd.at)?.sky;
+  const quote = clip(a.text, a.claim);
+  // 지금이 가장 좋으면 알림은 필요 없다.
+  const go = r.best ?? undefined;
+  const then = go === undefined ? undefined : crowdAt(crowd, go)!;
 
   return (
     <article className="lead-story">
@@ -98,49 +104,57 @@ function Lead({ a, air: given }: { a: Article; air?: Air }) {
         {r.kind === 'keep' ? <>{josa(a.name, '은', '는')} <span>“{a.claim}”</span></> : <>{josa(a.name, '은', '는')} <del>“{a.claim}”</del></>}
         {r.kind === 'keep' ? <span>{r.turn}</span> : <ins>{r.turn}</ins>}
       </h2>
-      <div className="copy">
-        <p>“{a.asked}”라는 질문에 {a.ai}의 답은 이랬습니다. “<Said scene={{ text: a.text, word: a.claim }} />”</p>
-        <p>{r.body}{a.area && ` 사람 수는 ${a.area} 전체의 값입니다.`}</p>
-        <p className="from">출처: <a className="src" href={a.questionUrl}>GenRank.com “{a.source}” 질문</a> <span className="wk">({a.week})</span>{a.entityUrl && <>, <a className="src" href={a.entityUrl}>{a.name} 더 보기</a></>}</p>
-      </div>
+      <p className="quote"><b>{a.ai}</b> “{quote.before}<mark>{a.claim}</mark>{quote.tail && !quote.tail.startsWith('…') ? ' ' : ''}{quote.tail}”</p>
+      <p className="from">출처: <a className="src" href={a.questionUrl}>GenRank.com “{a.source}” 질문</a> <span className="wk">({a.week})</span></p>
       <div className="proof">
-        <p aria-live="polite"><b>{at === null ? `지금 (${clock(crowd.at)})` : `${hour(at)} 예측`}</b> {about(value)}, {value.level}</p>
+        <dl aria-live="polite">
+          <div><dt>{at === null ? '지금' : '예측'}</dt><dd>{at === null ? clock(crowd.at) : hour(at)}</dd></div>
+          <div><dt>{value.level}</dt><dd>{people(value.max)}</dd></div>
+          <div><dt>날씨</dt><dd>{sky ? <><SkyMark sky={sky.sky} /> {sky.sky} <small>{sky.temp}도</small></> : air ? '모름' : '…'}</dd></div>
+        </dl>
         {steps.length > 1 && (
           <div className="bars mini" role="group" aria-label="시각 고르기">
             {steps.map((s, i) => {
               const v = crowdAt(crowd, s)!;
+              const w = skyAt(air, s, crowd.at);
               return (
-                <button key={i} type="button" aria-pressed={s === at} onClick={() => setAt(s)} aria-label={`${s === null ? '지금' : hour(s)} ${about(v)}, ${v.level}`}>
+                <button key={i} type="button" aria-pressed={s === at} onClick={() => setAt(s)} aria-label={`${s === null ? '지금' : hour(s)} ${about(v)}, ${v.level}${w ? `, ${w.sky}` : ''}`}>
                   <span className={LEVEL_CLASS[v.level]} style={{ height: `${Math.max(6, (v.max / top) * 100)}%` }} />
                   <small>{s === null ? '지금' : i % 3 === 0 ? shortHour(s) : ''}</small>
+                  <em>{w && <SkyMark sky={w.sky} />}</em>
                 </button>
               );
             })}
           </div>
         )}
+        <p className="free">
+          <b>가기 좋은 때</b> {r.best === undefined ? `${crowd.forecast.length}시간 안에는 없음` : r.best === null ? '지금' : <>{hour(r.best)}{bestSky && <>, <SkyMark sky={bestSky.sky} /> {bestSky.sky} {bestSky.temp}도</>}</>}
+        </p>
         {air?.at && (
-          <p className="sky">
-            {air.temp !== undefined && <>날씨 <b>{air.temp}도</b>{air.rain && <>, {air.rain === '없음' ? '비나 눈 안 옴' : air.rain}</>}. </>}
-            {air.dust && <>미세먼지 <b>{air.dust.label}</b> {air.dust.value}. </>}{air.fine && <>초미세먼지 <b>{air.fine.label}</b> {air.fine.value}. </>}({air.at})
-          </p>
+          <p className="free"><b>지금</b> {nowSky && <><SkyMark sky={nowSky} /> {nowSky} </>}{air.temp !== undefined && `${Math.round(air.temp)}도`}{air.dust && air.dust.label === air.fine?.label ? `, 미세·초미세먼지 ${air.dust.label}` : <>{air.dust && `, 미세먼지 ${air.dust.label}`}{air.fine && `, 초미세먼지 ${air.fine.label}`}</>} <small>{air.at}</small></p>
         )}
       </div>
       <div className="actions">
         <Share path={pathOf(a)} text={r.kind === 'keep' ? `AI가 ${josa(a.name, '을', '를')} 두고 “${a.claim}”라던데, 서울시 자료로도 여유롭대.` : `[오늘의 정정] ${a.name}, AI는 “${a.claim}”라고 했는데 ${r.turn}. 많을 때 최대 ${people(r.peak.max)}. (서울시 자료)`}>이 기사 보내기</Share>
         {then && (
           <a
-            href={`/alarm/${encodeURIComponent(a.slug)}?at=${r.calm}`} download="plan.ics" aria-label={`여유로운 ${hour(r.calm!)}의 1시간 전 알림 받기`}
-            onClick={() => { if (!meetings.has(a.slug, r.calm!)) meetings.toggle({ slug: a.slug, name: a.name, at: r.calm!, seen: then.min || then.max, level: then.level }); }}
+            href={`/alarm/${encodeURIComponent(a.slug)}?at=${go}`} download="plan.ics" aria-label={`여유로운 ${hour(go!)}의 1시간 전 알림 받기`}
+            onClick={() => { if (!meetings.has(a.slug, go!)) meetings.toggle({ slug: a.slug, name: a.name, at: go!, seen: then.min || then.max, level: then.level }); }}
           >
-            {meetings.has(a.slug, r.calm!) ? '알림 받았어요' : `${hour(r.calm!)} 알림`}
+            {meetings.has(a.slug, go!) ? '알림 받았어요' : `${hour(go!)} 알림`}
           </a>
         )}
       </div>
       <ul className="also">
-        <li><button type="button" onClick={tell}>{told || 'AI에게 붙여 넣을 말 복사'}</button></li>
+        <li><button type="button" onClick={tell}>{told || 'AI에게 알려 주기'}</button></li>
         <li><Picture src={`${pathOf(a)}/card`} /></li>
-        <li><Link href={`/place/${encodeURIComponent(a.slug)}`} prefetch={false}>날씨와 먼지 자세히</Link></li>
+        <li><Link href={`/place/${encodeURIComponent(a.slug)}`} prefetch={false}>장소 자세히</Link></li>
       </ul>
+      <details className="fold">
+        <summary>AI의 답과 사람 수 기준</summary>
+        <p>질문: “{a.asked}”<br />{a.ai}의 답: “{a.text}”{a.entityUrl && <> <a className="src" href={a.entityUrl}>GenRank.com에서 {a.name} 더 보기</a></>}</p>
+        <p>사람 수는 {a.area ?? a.name} 전체의 추정값 가운데 큰 쪽이고, 날씨는 서울시 자료에 실린 시각별 예보예요. 지금 하늘은 한 시간 안의 예보로 봐요.</p>
+      </details>
     </article>
   );
 }

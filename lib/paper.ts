@@ -1,4 +1,4 @@
-import { doorsAt, goodToGo } from './doors.ts';
+import { goodToGo } from './doors.ts';
 import { crowdAt, hour, levelRank, people, type Crowd, type Level, type Range } from './crowd.ts';
 import { calmAt, stepsOf } from './stage.ts';
 
@@ -9,17 +9,15 @@ export type Report = {
   kind: Kind;
   /** 제목에서 AI의 말 다음에 오는 문장. "오후 2시부터 붐빕니다" */
   turn: string;
-  /** 서울시 자료로 쓴 본문 */
-  body: string;
   /** 문이 열려 있는 동안 가장 붐비는 때. 지금이면 null */
   worst: number | null;
   /** 가장 붐비는 때의 값 */
   peak: Range & { level: Level };
-  /** 앞으로 여유로워지는 첫 시각. 지금 여유롭거나 그런 때가 없으면 없다. */
-  calm?: number;
+  /** 가기 좋은 시각. 낮(오전 9시~오후 9시)의 여유로운 때를 먼저 고르고, 지금이면 null, 앞으로 없으면 undefined */
+  best?: number | null;
 };
 
-const VERB: Record<Level, string> = { 여유: '여유롭습니다', 보통: '‘보통’입니다', '약간 붐빔': '약간 붐빕니다', 붐빔: '붐빕니다' };
+const VERB: Record<Level, string> = { 여유: '여유롭습니다', 보통: '보통 수준입니다', '약간 붐빔': '약간 붐빕니다', 붐빔: '붐빕니다' };
 
 const dayOf = (at: number) => Math.floor((at + 9 * 3600e3) / 86400e3);
 
@@ -60,30 +58,31 @@ export function report(crowd: Crowd, name: string): Report | undefined {
   const peak = crowdAt(crowd, worst)!;
   const rank = levelRank(peak.level);
   const kind: Kind = rank >= 2 ? 'fix' : rank === 1 ? 'note' : 'keep';
-  const hours = crowd.forecast.length;
-  const gated = doorsAt(name, crowd.at).state !== 'free';
+  const free = all.filter((at) => calmAt(crowd, at, name));
+  const daytime = free.find((at) => {
+    const h = new Date((at ?? crowd.at) + 9 * 3600e3).getUTCHours();
+    return h >= 9 && h <= 21;
+  });
+  const best = daytime !== undefined ? daytime : free[0];
 
-  if (kind === 'keep') {
-    const span = hours ? `앞으로 ${hours}시간 가운데 ${gated ? '문 여는 동안은 ' : ''}내내 여유롭습니다.` : '지금 여유롭습니다.';
-    return { kind, turn: '고칠 것이 없습니다', body: `서울시 ${hours ? '예측으로는 ' : '자료로는 '}${span} 가장 많을 때도 최대 ${people(peak.max)}입니다.`, worst, peak };
-  }
+  if (kind === 'keep') return { kind, turn: '고칠 것이 없습니다', worst, peak, best };
 
   const first = open.find((at) => levelRank(levelAt(at)) >= Math.min(rank, 2))!;
-  const start = levelAt(first);
-  const most = `${worst === null ? '지금' : `${say(worst)}에는`} 최대 ${people(peak.max)}${worst === null ? '이 있습니다' : peak.level === start ? '이 모입니다' : `이 모여 ${VERB[peak.level]}`}`;
-  const turn = `${from(first)} ${VERB[start]}`;
-
-  // 처음으로 여유로운 때부터 그 여유가 끝나는 때까지를 말한다.
-  const i = all.findIndex((at) => calmAt(crowd, at, name));
-  const until = i < 0 ? undefined : all.slice(i).find((at) => !calmAt(crowd, at, name));
-  const calm = i < 0
-    ? `앞으로 ${hours}시간 안에는 ${gated ? '문이 열려 있고 ' : ''}여유로운 때가 없습니다.`
-    : `여유로운 때는 ${from(all[i]).replace(/^지금$/, '지금부터')}${until ? ` ${say(until)} 전까지` : ''}입니다.`;
   return {
-    kind, turn, worst, peak,
-    body: `서울시 ${first === null && worst === null ? '자료로는' : '예측으로는'} ${turn}. ${most}. ${calm}`,
-    calm: i > 0 ? all[i]! : undefined,
+    kind, worst, peak,
+    turn: `${from(first)} ${VERB[levelAt(first)]}`,
+    best,
   };
+}
+
+/** 말의 앞뒤를 조금만 남긴 짧은 인용. 자른 쪽에는 …을 붙인다. */
+export function clip(text: string, claim: string, after = 16) {
+  const start = Math.max(0, text.indexOf(claim));
+  const words = text.slice(start + claim.length).trimStart().split(' ');
+  let tail = '';
+  while (words.length && (tail + words[0]).length <= after) tail += `${words.shift()} `;
+  tail = tail.replace(/[\s.,]+$/, '');
+  return { before: start ? '…' : '', tail: words.length ? `${tail}…` : tail };
 }
 
 /** AI에게 그대로 붙여 넣는 말 */

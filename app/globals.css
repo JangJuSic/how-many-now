@@ -481,13 +481,25 @@ select {
 .lead-story h2 { padding: 16px 0 10px; font-size: clamp(24px, 7.5vw, 52px); line-height: 1.32; letter-spacing: -.055em; text-wrap: balance; }
 .lead-story h2 del, .lead-story h2 ins, .lead-story h2 span { display: block; }
 .lead-story h2 del { text-decoration-thickness: .12em; }
-.copy p { font-size: 16.5px; line-height: 1.7; }
-.copy p + p { margin-top: 6px; }
-.paper .from, .copy .from { font-family: 'Gothic A1', 'Noto Sans KR', sans-serif; font-size: 13px; line-height: 1.5; color: var(--soft); }
-.copy mark { text-decoration: none; font-weight: 800; }
+.paper .from { font-family: 'Gothic A1', 'Noto Sans KR', sans-serif; font-size: 13px; line-height: 1.5; color: var(--soft); }
+.quote { font-size: 17px; line-height: 1.6; }
+.quote mark { text-decoration: none; font-weight: 800; }
+.quote b { font-weight: 800; }
 .proof { margin-top: 14px; padding: 10px 0 8px; border-block: 1px solid var(--ink); font-family: 'Gothic A1', 'Noto Sans KR', sans-serif; }
-.proof > p:first-child { font-size: 16px; }
-.proof .sky { padding: 6px 0 0; font-size: 13.5px; }
+.proof dl { display: grid; grid-template-columns: .9fr 1.1fr 1.25fr; margin: 0; }
+.proof dl > div + div { padding-left: 12px; border-left: 1px solid var(--line); }
+.proof dt { font-size: 13px; color: var(--soft); }
+.proof dd { margin: 0; font-size: clamp(15.5px, 4.7vw, 22px); font-weight: 800; letter-spacing: -.04em; white-space: nowrap; }
+.proof dd small { font-size: .82em; font-weight: 400; }
+.sky-mark { width: 1.15em; height: 1.15em; vertical-align: -.2em; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.sky-mark .full { fill: currentColor; fill-opacity: .22; }
+.sky-mark .fall { stroke-width: 2.4; }
+.bars em { display: block; height: 22px; font-size: 16px; line-height: 22px; color: var(--soft); }
+.proof .bars.mini button { grid-template-rows: 46px 24px 22px; }
+.proof .bars button[aria-pressed='true'] em { color: var(--ink); }
+.free { margin-top: 6px; font-size: 15px; }
+.free b { font-weight: 700; }
+.free small { color: var(--soft); }
 .paper .actions, .also { font-family: 'Gothic A1', 'Noto Sans KR', sans-serif; }
 .paper .actions > * { border-radius: 0; }
 .also { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 4px; }
@@ -508,6 +520,7 @@ select {
 .kept-true > p { margin: 4px 0 10px; font-size: 15px; }
 .briefs li > p:not(.from) { font-size: 14px; }
 .kept-true button { font-size: 16.5px; }
+.lead-story .fold { margin-top: 4px; font-family: 'Gothic A1', 'Noto Sans KR', sans-serif; }
 .paper .kept { padding-inline: 0; border-top: 3px solid var(--ink); }
 .colophon { padding-top: 14px; border-top: 1px solid var(--ink); font-size: 14px; }
 .colophon .fold { margin-top: 10px; font-family: 'Gothic A1', 'Noto Sans KR', sans-serif; }
@@ -521,5 +534,4 @@ select {
   .shorts { grid-template-columns: 1fr; border-top: 0; }
   .shorts li, .shorts li + li { padding: 0 0 14px; border-left: 0; }
   .shorts li + li { padding-top: 12px; border-top: 1px solid var(--ink); }
-  .copy { columns: 2; column-gap: 28px; }
 }

@@ -35,9 +35,8 @@ export async function PaperHome({ slug, name }: { slug?: string; /** 주소에 �
         <details className="fold">
           <summary>기사는 이렇게 써요</summary>
           <p>
-            열 때마다 새로 써요. 사람 수는 {clock(first.crowd.at)}에 잰 값과 그 뒤 {hours}시간의 서울시 예측이고, 붐비는 정도도 서울시가 정한 네 단계예요. 문이 열려 있는 동안 ‘약간 붐빔’이나 ‘붐빔’이 되면 바로잡고, 내내 ‘여유’면 고칠 것이 없다고 써요.
-            AI는 보통 어떤 곳인지를 말했을 뿐 오늘을 말한 것은 아니에요. 그래서 그 말이 오늘도 맞는지만 봐요. 조용한지는 소리가 아니라 사람 수로 보고, 덜 붐비는 때를 알려줄 뿐 감기를 막아 준다는 뜻은 아니에요.
-            문장은 AI가 쓴 그대로이고, 출처는 GenRank.com이에요 ({weekName(found!.weeks.at(-1)!)}부터 {weekName(found!.weeks[0])}까지 측정).
+            열 때마다 {clock(first.crowd.at)} 같은 가장 새 값과 {hours}시간 예측으로 새로 써요. 문이 열린 동안 서울시 단계가 ‘약간 붐빔’이나 ‘붐빔’이 되면 바로잡고, 내내 ‘여유’면 고치지 않아요.
+            AI는 보통 어떤 곳인지를 말했을 뿐이라, 그 말이 오늘도 맞는지만 봐요. 조용한지는 소리가 아니라 사람 수로 봐요. 감기를 막아 준다는 뜻은 아니에요. AI의 답은 GenRank.com에서 왔어요 ({weekName(found!.weeks.at(-1)!)}부터 {weekName(found!.weeks[0])}까지).
           </p>
         </details>
       </div>

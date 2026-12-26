@@ -1,6 +1,7 @@
 import { articleImage, coverImage } from '../../../lib/clipping.tsx';
 import { getIssue } from '../../../lib/issue.ts';
 import { OG_SIZE } from '../../../lib/og.tsx';
+import { getAir } from '../../../lib/outing.ts';
 
 export const size = OG_SIZE;
 export const contentType = 'image/png';
@@ -14,5 +15,5 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     // 주소가 깨졌으면 표지를 보여준다.
   }
   const article = (await getIssue()).articles.find((a) => a.slug === slug);
-  return article ? articleImage(article, OG_SIZE) : coverImage(OG_SIZE);
+  return article ? articleImage(article, OG_SIZE, (await getAir([article]))[article.slug]) : coverImage(OG_SIZE);
 }
