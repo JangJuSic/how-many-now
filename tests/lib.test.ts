@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { about, LEVELS, parseLive, people, clock } from '../lib/crowd.ts';
-import { agesAt, calmerOrder, findingOf, firstTrip, fitTrip, moveVisit, packCrowds, readTrip, sayAt, signOf, slotsOf, tripQuery, valueAt, type Board } from '../lib/board.ts';
+import { agesAt, calmerOrder, findingOf, firstTrip, fitTrip, leadOf, moveVisit, packCrowds, readTrip, sayAt, signOf, slotsOf, tripQuery, valueAt, type Board } from '../lib/board.ts';
 import { findSpots, pathOf, spotByPath, spotOf, SPOTS, spotSaid } from '../lib/spots.ts';
 import { exactMatch, nearbyFun, partialMatches, placeBySlug, slugOf } from '../lib/search.ts';
 import { countPicks, weekLabel } from '../lib/questions.ts';
@@ -482,6 +482,18 @@ test('시각은 지금부터 예측이 끝날 때까지 30분마다 고르고, 3
   assert.deepEqual(slotsOf(board).map((t) => sayAt(board, t)), ['지금', '밤 11시', '밤 11시 30분', '밤 12시', '밤 12시 30분', '내일 오전 1시'].map((t) => t.replace('밤 11시', '오후 11시')));
   assert.equal(valueAt(board, spotOf('연남동')!, at('23:30'))?.level, '보통');
   assert.equal(valueAt(board, spotOf('연남동')!, at('23:00') + 5 * HOUR), undefined);
+});
+
+test('처음 펼칠 기사는 AI의 말을 바로잡을 곳이다', () => {
+  const calm: Crowd = { level: '여유', min: 80, max: 100, at: at('10:00'), forecast: [{ at: at('11:00'), level: '여유', min: 80, max: 100 }] };
+  const busy: Crowd = { ...calm, forecast: [{ at: at('11:00'), level: '붐빔', min: 800, max: 1000 }] };
+  const [a, b] = [spotOf('연남동')!, spotOf('서울숲')!];
+  const said = { claim: '조용한' } as Board['told'][string];
+  const pack = (x: Crowd, y: Crowd): Board => ({ now: at('10:10'), ...packCrowds({ [a.slug]: x, [b.slug]: y }, at('10:10')), airs: {}, told: { [a.name]: said, [b.name]: said } });
+  const trip = [{ name: a.name, at: 0 }];
+  assert.equal(leadOf(pack(calm, busy), trip)?.name, b.name);
+  assert.equal(leadOf(pack(busy, busy), trip)?.name, a.name);
+  assert.equal(leadOf(pack(calm, calm), trip)?.name, a.name);
 });
 
 test('나이대는 고른 시각의 사람 수를 지금의 비율로 나눈다', () => {

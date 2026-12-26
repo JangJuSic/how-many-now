@@ -131,6 +131,11 @@ export function peakOf(board: Board, spot: Spot): At {
   return (open.length ? open : all).reduce((a, b) => (valueAt(board, spot, b)!.max > valueAt(board, spot, a)!.max ? b : a), all[0] ?? 0);
 }
 
+/** 처음 펼칠 기사. 담은 곳부터 보아, AI의 말을 바로잡을 만큼 붐비는 첫 곳. 없으면 처음 담은 곳. */
+export const leadOf = (board: Board, trip: Visit[]) => {
+  const spots = trip.flatMap((v) => spotOf(v.name) ?? []);
+  return [...spots, ...spotsOf(board)].find((s) => board.told[s.name] && storyOf(board, s)?.kind === 'fix') ?? spots[0];
+};
 /** AI가 조용하다던 곳 가운데 예측이 있는 동안 '약간 붐빔'이나 '붐빔'이 되는 곳 */
 export function findingOf(board: Board) {
   const stories = Object.keys(board.told).flatMap((name) => storyOf(board, spotOf(name)!) ?? []);

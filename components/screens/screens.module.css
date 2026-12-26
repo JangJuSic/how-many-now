@@ -110,6 +110,7 @@
 .mast { padding-bottom: 10px; border-bottom: 4px double #1a1a1a; text-align: center; }
 .mast h1 { font-size: 36px; line-height: 1.2; font-weight: 800; }
 .mast p { font-size: 14px; }
+.tally { padding-top: 10px; font-size: 15.5px; line-height: 1.5; font-weight: 700; text-align: center; letter-spacing: -.03em; }
 .paper .search input { padding-left: 40px; border-radius: 0; }
 .paper .search input::placeholder { color: #5c5c56; }
 .paper :is(del) { text-decoration: line-through #c3271b; }

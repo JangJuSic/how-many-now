@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
-import { peakOf, sayAt, spotsOf, storyOf, valueAt } from '../../lib/board.ts';
+import { findingOf, peakOf, sayAt, spotsOf, storyOf, valueAt } from '../../lib/board.ts';
 import { clock, people } from '../../lib/crowd.ts';
 import { dateline, josa, tellAi } from '../../lib/paper.ts';
 import { findSpots, pathOf, type Spot } from '../../lib/spots.ts';
@@ -15,6 +15,7 @@ export function PaperScreen({ app }: { app: App }) {
   const { board, spot } = app;
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<Group>('전체');
+  const { all, busy } = findingOf(board);
   const typed = query.trim();
   const found = typed ? findSpots(query) : spotsOf(board).filter(inGroup(board, group));
   const others = found.filter((s) => s !== spot);
@@ -27,6 +28,12 @@ export function PaperScreen({ app }: { app: App }) {
   return (
     <div className={css.in}>
       <header className={css.mast}><h1>오늘의 정정</h1><p>{dateline(board.now)}</p></header>
+      <p className={css.tally}>
+        {board.state === 'waiting' ? '사람 수를 받고 있습니다. AI의 말부터 보세요.'
+          : board.state === 'down' ? '서울시 사람 수가 잠깐 안 옵니다. AI의 말과 원문은 볼 수 있습니다.'
+          : !all ? '지금은 AI 답을 못 불러왔습니다. 사람 수는 볼 수 있습니다.'
+          : <>AI가 조용하다던 {all}곳 가운데<br />{busy ? <ins>{busy}곳이 {board.hours.length ? `${board.hours.length}시간 안에` : '지금'} 붐빕니다</ins> : `${board.hours.length}시간 안에 붐비는 곳은 없습니다`}</>}
+      </p>
       <Search id="find-story" label="장소를 치면 기사가 나와요" value={query} onChange={type} onEnter={() => (document.activeElement as HTMLElement | null)?.blur()} />
       {none ? <p className={css.none} aria-live="polite">‘{typed}’ {nothing}</p> : <Story key={spot.name} app={app} spot={spot} />}
       {!none && <h2 className={css.next}>{typed ? (others.length ? `함께 찾은 기사 ${others.length}곳` : '다른 기사는 없어요') : `${group === '전체' ? '다른 곳' : group} 기사 ${others.length}곳`}</h2>}

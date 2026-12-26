@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import type { Air } from '../../lib/air.ts';
-import { firstLook, firstTrip, fitTrip, moveVisit, sayAt, type At, type Board, type Visit } from '../../lib/board.ts';
+import { firstLook, firstTrip, fitTrip, leadOf, moveVisit, sayAt, type At, type Board, type Visit } from '../../lib/board.ts';
 import { josa } from '../../lib/paper.ts';
 import { spotOf } from '../../lib/spots.ts';
 import { SCREENS, type App, type ScreenKey } from './app.ts';
@@ -20,14 +20,14 @@ const screenIn = (hash: string) => SCREENS.find((s) => `#${s.key}` === hash)?.ke
 
 type Asking = { kind: 'time'; name: string; at: At; done: (at: At) => void } | { kind: 'place'; ask: Parameters<App['askPlace']>[0] };
 
-/** 안내판, 사람들, 정정 기사, 이동 순서. 고른 장소와 담은 세 곳을 함께 쓴다. */
+/** 정정 기사, 안내판, 사람들, 이동 순서. 고른 장소와 담은 세 곳을 함께 쓴다. */
 export function Screens({ board, first, spot: given, trip: received }: { board: Board; first: ScreenKey; /** 주소에 있는 장소 */ spot?: string; /** 받은 순서 */ trip?: Visit[] }) {
   const router = useRouter();
   const [screen, setScreen] = useState(first);
   const [seen, setSeen] = useState<ScreenKey[]>([first]);
   const [picked, setPicked] = useState<Visit[]>(() => (board.state ? [] : received ?? firstTrip(board)));
   const trip = useMemo(() => fitTrip(board, picked), [board, picked]);
-  const [name, setName] = useState(given ?? trip[0]?.name ?? '경복궁');
+  const [name, setName] = useState(() => given ?? leadOf(board, trip)?.name ?? '경복궁');
   const [airs, setAirs] = useState<Record<string, Air>>(board.airs);
   const [airing, setAiring] = useState(true);
   const [note, setNote] = useState('');
