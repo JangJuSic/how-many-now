@@ -1,10 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import '@fontsource/gothic-a1/400.css';
-import '@fontsource/gothic-a1/700.css';
-import '@fontsource/gothic-a1/800.css';
-import '@fontsource/nanum-myeongjo/400.css';
-import '@fontsource/nanum-myeongjo/800.css';
 import './globals.css';
 import { SITE_NAME, siteUrl } from '../lib/site.ts';
 
@@ -22,6 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ko">
       <body>
+        <link rel="stylesheet" href="/fonts/fonts.css" precedence="low" />
         <div className="page">{children}</div>
       </body>
     </html>

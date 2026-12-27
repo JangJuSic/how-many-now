@@ -10,11 +10,12 @@ import { Meetings } from './Meetings.tsx';
 import { QuietHome } from './QuietHome.tsx';
 import { FIRST_SCREEN, type ScreenKey } from './screens/app.ts';
 import { Screens } from './screens/Screens.tsx';
+import { Words } from './Words.tsx';
 
 type Props = { /** 주소에 있는 장소 */ path?: string; /** 받은 순서 */ trip?: Visit[] };
 
 /** 이만큼 기다려도 사람 수가 안 오면, 장소와 AI의 말을 먼저 보여주고 뒤에 채운다. */
-const PATIENCE = 800;
+const PATIENCE = 3000;
 
 function Body({ board, path, trip }: Props & { board: Board }) {
   const first: ScreenKey = path ? 'paper' : trip ? 'route' : FIRST_SCREEN;
@@ -25,7 +26,7 @@ function Body({ board, path, trip }: Props & { board: Board }) {
   }));
   return (
     <>
-      <Screens board={board} now={<><h1>{SITE_NAME}</h1><p>데이트나 가족 외출 전, 감기나 미세먼지, 날씨가 걱정된다면 덜 붐비는 시각과 공기, 날씨를 확인하세요.</p><Suspense fallback={<p>AI 답과 사람 수를 불러오고 있어요.</p>}><QuietHome home /></Suspense></>} first={first} spot={spot} trip={trip} />
+      <Screens board={board} now={<><h1>{SITE_NAME}</h1><p>데이트나 가족 외출 전, 감기나 미세먼지, 날씨가 걱정된다면 덜 붐비는 시각과 공기, 날씨를 확인하세요.</p>{board.state ? <Words board={board} /> : <QuietHome home />}</>} first={first} spot={spot} trip={trip} />
       {!board.state && <Meetings crowds={crowds} now={board.now} />}
     </>
   );

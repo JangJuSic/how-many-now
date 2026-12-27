@@ -70,9 +70,8 @@ export const coverImage = async (size: { width: number; height: number }) =>
   new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', background: '#f3f9f4', color: INK, display: 'flex', flexDirection: 'column', padding: '44px 56px 40px', fontFamily: 'Latin, Korean', fontWeight: 800 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderBottom: `6px solid ${INK}`, paddingBottom: 16 }}>
+        <div style={{ display: 'flex', borderBottom: `6px solid ${INK}`, paddingBottom: 16 }}>
           <span style={{ fontSize: 76, lineHeight: 1.1, letterSpacing: '-0.03em' }}>지금 가도 될까?</span>
-          <span style={{ fontSize: 38 }}>오늘의 정정</span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center', position: 'relative' }}>
           <div style={{ position: 'absolute', right: 0, top: 14, display: 'flex', alignItems: 'flex-end' }}>
