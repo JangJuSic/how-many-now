@@ -62,6 +62,35 @@ export const articleImage = (a: Article, size: { width: number; height: number }
   }, dateline(a.crowd.at), 300);
 };
 
-/** 특정한 곳을 말하지 않는 표지 */
-export const coverImage = (size: { width: number; height: number }) =>
-  clipping(size, { over: 'AI가 조용하다던 그곳', claim: '여유롭게', struck: true, turn: '오늘은 붐빕니다', foot: 'AI의 말: GenRank.com, 사람 수: 서울시 실시간 도시데이터' }, '지금 가도 될까?', 86400);
+/** 표지에 세우는 사람. 꾸밈이라 숫자는 붙이지 않는다. */
+const PEOPLE = [{ size: 130, color: '#c3e2cd' }, { size: 165, color: '#9ccbab' }, { size: 200, color: '#73b088' }];
+
+/** 특정한 곳을 말하지 않는 표지. 목록에서 작게 보여도 읽히게 앱 이름과 두 줄만 크게 쓴다. */
+export const coverImage = async (size: { width: number; height: number }) =>
+  new ImageResponse(
+    (
+      <div style={{ width: '100%', height: '100%', background: '#f3f9f4', color: INK, display: 'flex', flexDirection: 'column', padding: '44px 56px 40px', fontFamily: 'Latin, Korean', fontWeight: 800 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', borderBottom: `6px solid ${INK}`, paddingBottom: 16 }}>
+          <span style={{ fontSize: 76, lineHeight: 1.1, letterSpacing: '-0.03em' }}>지금 가도 될까?</span>
+          <span style={{ fontSize: 38 }}>오늘의 정정</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', flex: 1, justifyContent: 'center', position: 'relative' }}>
+          <div style={{ position: 'absolute', right: 0, top: 14, display: 'flex', alignItems: 'flex-end' }}>
+            {PEOPLE.map((p) => (
+              <svg key={p.size} width={p.size * 0.75} height={p.size} viewBox="0 0 30 40" style={{ marginLeft: 14 }}>
+                <circle cx="15" cy="9" r="7.5" fill={p.color} />
+                <path d="M2 40V31c0-8 5-12 13-12s13 4 13 12v9z" fill={p.color} />
+              </svg>
+            ))}
+          </div>
+          <span style={{ fontSize: 52, lineHeight: 1.3 }}>AI가 조용하다던 그곳</span>
+          <div style={{ display: 'flex', position: 'relative', alignSelf: 'flex-start' }}>
+            <span style={{ fontSize: 118, lineHeight: 1.25, letterSpacing: '-0.03em' }}>“여유롭게”</span>
+            <div style={{ position: 'absolute', left: 0, right: 0, top: 74, height: 13, background: RED }} />
+          </div>
+          <span style={{ fontSize: 132, lineHeight: 1.25, letterSpacing: '-0.04em', color: RED }}>오늘은 붐빕니다</span>
+        </div>
+      </div>
+    ),
+    { ...size, fonts: await serif(), headers: { 'Cache-Control': 'public, max-age=86400' } },
+  );
