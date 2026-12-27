@@ -7,6 +7,7 @@ import { firstLook, firstTrip, fitTrip, leadOf, moveVisit, sayAt, type At, type 
 import { josa } from '../../lib/paper.ts';
 import { spotOf } from '../../lib/spots.ts';
 import { SCREENS, type App, type ScreenKey } from './app.ts';
+import { AppContext } from './context.ts';
 import { BoardScreen } from './BoardScreen.tsx';
 import { CrowdScreen } from './CrowdScreen.tsx';
 import { PaperScreen } from './PaperScreen.tsx';
@@ -85,7 +86,7 @@ export function Screens({ board, now, first, spot: given, trip: received }: { bo
     askTime: (n, at, done) => setAsking({ kind: 'time', name: n, at, done }),
     askPlace: (ask) => setAsking({ kind: 'place', ask }),
   };
-  const views = { now: <div className={css.in}>{now}</div>, board: <BoardScreen app={app} />, crowd: <CrowdScreen app={app} />, paper: <PaperScreen app={app} />, route: <RouteScreen app={app} /> };
+  const views = { now: <AppContext value={app}><div className={css.in}>{now}</div></AppContext>, board: <BoardScreen app={app} />, crowd: <CrowdScreen app={app} />, paper: <PaperScreen app={app} />, route: <RouteScreen app={app} /> };
   return (
     <div className={css.app} data-screen={screen}>
       <nav className={css.tabs} aria-label="화면 고르기">

@@ -19,6 +19,12 @@ export type Scene = {
   slug: string;
   /** 장소 이름, 구역 안의 한 곳이면 그 이름 */
   name: string;
+  /** 검색에서 고르는 이름 */
+  spot?: string;
+  /** 여는 시간을 찾을 때 쓰는 이름. 없으면 name이다. */
+  door?: string;
+  /** AI가 조용하다고 쓴 문장이 없는 곳. 말 대신 장소 이름을 세운다. */
+  silent?: boolean;
   /** 사람 수를 잰 구역의 이름 */
   area: string;
   text: string;
@@ -44,7 +50,7 @@ const to = (at: number | null) => (at === null ? '지금으로' : `${hour(at)}�
 
 /** AI의 말을 그 시각의 사람들이 덮는다. 누르면 한 시간씩 지나가고, 여유로운 때에 말이 읽힌다. */
 export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 화면에서는 말과 사람만 보인다. 언제부터 맞는지는 그림을 넘겨 보며 안다. */ first?: boolean; scene: Scene; crowds: Record<string, Crowd>; /** 서버가 먼저 받아 둔 먼지와 날씨 */ air?: Air; onNext: () => void }) {
-  const { crowd } = scene;
+  const { crowd, door = scene.name } = scene;
   const steps = useMemo(() => stepsOf(crowd), [crowd]);
   const [step, setStep] = useState(0);
   const [touched, setTouched] = useState(false);
@@ -63,10 +69,10 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
 
   // 지금 이미 여유로우면 가장 붐빌 때까지 한 번 흘러갔다 돌아와서, 말이 언제 묻히는지 먼저 보여준다.
   const worst = useMemo(() => {
-    if (!calmAt(crowd, null, scene.name)) return 0;
+    if (!calmAt(crowd, null, door)) return 0;
     const max = steps.map((s) => crowdAt(crowd, s)!.max);
     return max.indexOf(Math.max(...max));
-  }, [crowd, steps, scene.name]);
+  }, [crowd, steps, door]);
   useEffect(() => {
     if (touched || shown || worst === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setTimeout(() => {
@@ -91,10 +97,10 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
   const value = crowdAt(crowd, at)!;
   const phrase = useMemo(() => phraseIn(scene.text, scene.word), [scene.text, scene.word]);
   const unit = useMemo(() => unitOf(crowd, overText(signFor(phrase))), [crowd, phrase]);
-  const claim = useMemo(() => whenTrue(crowd, scene.name), [crowd, scene.name]);
-  const calm = calmAt(crowd, at, scene.name);
-  const doors = doorsAt(scene.name, at ?? crowd.at);
-  const calmStep = nextCalm(crowd, step, scene.name);
+  const claim = useMemo(() => whenTrue(crowd, door), [crowd, door]);
+  const calm = calmAt(crowd, at, door);
+  const doors = doorsAt(door, at ?? crowd.at);
+  const calmStep = nextCalm(crowd, step, door);
   // 여유로운 때가 오기 전에도, 그 시각을 바로 알림으로 받아 둘 수 있다.
   const remind = calm ? at : calmStep > 0 ? steps[calmStep] : null;
   const then = crowdAt(crowd, remind)!;
@@ -106,7 +112,7 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
   const go = (next: number) => {
     const n = Math.max(0, Math.min(steps.length - 1, next));
     if (n === step) return;
-    if (calmAt(crowd, steps[n], scene.name) && !calm) navigator.vibrate?.(12);
+    if (calmAt(crowd, steps[n], door) && !calm) navigator.vibrate?.(12);
     setTouched(true);
     setGoal(undefined);
     setStep(n);
@@ -119,7 +125,7 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
     <article className="stage">
       <header>
         <h2>{scene.name}{doors.state === 'closed' && <small> {at === null ? '지금' : hour(at)} 문 닫음 ({doors.dayOff ? '이날 쉬어요' : sayHours(doors)})</small>}</h2>
-        <p>{first && 'AI의 말 '}출처: <a className="src" href={scene.questionUrl}>GenRank.com “{scene.source}” 질문</a> <span className="wk">({scene.week})</span></p>
+        {scene.silent ? <p>읽어 온 GenRank.com 답에는 이곳이 조용하다는 AI의 말이 없어요. 사람 수만 보여 드려요.</p> : <p>{first && 'AI의 말 '}출처: <a className="src" href={scene.questionUrl}>GenRank.com “{scene.source}” 질문</a> <span className="wk">({scene.week})</span></p>}
         {!first && (
           <>
             <p className="told">AI의 말 “{phrase.words.join(' ')}{phrase.cut && '…'}”</p>
@@ -190,7 +196,7 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
           </a>
         )}
       </div>
-      <p className="answer"><span>“<a className="src" href={scene.questionUrl}>{scene.asked}</a>”라고 물었을 때 {scene.ai}의 답</span><br />“<Said scene={scene} />”{scene.entityUrl && <><br /><span><a className="src" href={scene.entityUrl}>GenRank.com에서 {scene.name} 더 보기</a></span></>}</p>
+      {!scene.silent && <p className="answer"><span>“<a className="src" href={scene.questionUrl}>{scene.asked}</a>”라고 물었을 때 {scene.ai}의 답</span><br />“<Said scene={scene} />”{scene.entityUrl && <><br /><span><a className="src" href={scene.entityUrl}>GenRank.com에서 {scene.name} 더 보기</a></span></>}</p>}
       <details className="extra">
         <summary>더 보기</summary>
         <ul>
@@ -208,7 +214,7 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
               </Share>
             </li>
           )}
-          <li><Picture src={`/card/${encodeURIComponent(scene.slug)}?word=${encodeURIComponent(claimIn(scene.text, scene.word))}${at === null ? '' : `&at=${at}`}`} /></li>
+          {!scene.silent && <li><Picture src={`/card/${encodeURIComponent(scene.slug)}?word=${encodeURIComponent(claimIn(scene.text, scene.word))}${at === null ? '' : `&at=${at}`}`} /></li>}
           <li><a href={mapUrl(scene.name)} target="_blank" rel="noreferrer">가는 길</a></li>
           <li>
             <Link href={`/place/${encodeURIComponent(scene.slug)}`} prefetch={false}>날씨와 먼지 자세히</Link>

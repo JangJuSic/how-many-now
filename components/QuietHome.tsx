@@ -6,7 +6,9 @@ import { isBusy } from '../lib/findings.ts';
 import { getAir } from '../lib/outing.ts';
 import { getSaid } from '../lib/said.ts';
 import { PLACES } from '../lib/places.ts';
-import { nearbyFun, shortName, slugOf } from '../lib/search.ts';
+import { spotSaid } from '../lib/spots.ts';
+import { shortName, slugOf } from '../lib/search.ts';
+import { nearOf } from '../lib/stage.ts';
 import { getMap } from '../lib/seoul.ts';
 import { Sources } from './Sources.tsx';
 import { Quiet } from './Quiet.tsx';
@@ -27,10 +29,11 @@ export async function QuietHome({ home }: { /** 첫 화면에서는 센 결과�
       const crowd = crowds[slugOf(place)];
       if (!crowd) return [];
       const area = shortName(place);
+      const spot = spotSaid(s);
       return [{
-        id: `${i}`, ask: s.asked, slug: slugOf(place), name: s.spot ?? area, area, text: s.text, word: s.word, ai: s.ai,
+        id: `${i}`, ask: s.asked, slug: slugOf(place), name: s.spot ?? (spot?.zone ? spot.name : area), spot: spot?.name, area, text: s.text, word: s.word, ai: s.ai,
         will: isBusy(peakOf(crowd).level), asked: askedText(s.asked), source: askedShort(s.asked), week: weekName(s.week), questionUrl: questionUrl(s.asked), entityUrl: s.entity ? entityUrl(s.entity) : undefined, crowd,
-        near: nearbyFun(place, 20).filter((n) => n.km <= 4 && crowds[slugOf(n.place)]).map((n) => ({ slug: slugOf(n.place), name: shortName(n.place), km: n.km })),
+        near: nearOf(place, crowds),
       }];
     })
     // 지금 붐비는 곳, 그다음 오늘 가장 붐빌 곳부터. AI 말과 가장 다른 문장이 먼저 나온다.

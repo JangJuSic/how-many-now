@@ -194,3 +194,14 @@
   .app .slots button { grid-template-columns: 104px 1fr 98px; }
   .app .name { font-size: 17px; }
 }
+
+/* ‘지금’ 화면의 검색 */
+.nowFind .search { margin-top: 0; }
+.nowFind .many { margin: 10px 0 4px; }
+.hits { border-bottom: 1px solid var(--rule); }
+.app .hits button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 50px; border-top: 1px solid var(--rule); font-size: 17px; text-align: left; }
+.app .hits button:disabled { color: var(--mute); cursor: default; }
+.hits span { flex: none; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; letter-spacing: -.03em; }
+.hits small { font-size: 14px; font-weight: 400; }
+.hits i { width: 13px; height: 13px; border-radius: 4px; box-shadow: inset 0 0 0 1px #7fb893; }
+.app .rest { width: 100%; min-height: 48px; font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }

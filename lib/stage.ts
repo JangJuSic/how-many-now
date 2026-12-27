@@ -1,3 +1,5 @@
+import type { Place } from './places.ts';
+import { nearbyFun, shortName, slugOf } from './search.ts';
 import { doorsAt, goodToGo } from './doors.ts';
 import { crowdAt, hour, levelRank, type Crowd, type Level, type Range } from './crowd.ts';
 
@@ -71,6 +73,9 @@ export const claimIn = (text: string, word: string) =>
   (text.split(/\s+/).find((w) => w.includes(word)) ?? word).replace(/^[^가-힣]+|[^가-힣]+$/g, '');
 
 export type Near = { slug: string; name: string; km: number };
+/** 걸어서나 한두 정거장에 갈 만한 놀 곳, 가까운 순서 */
+export const nearOf = (place: Place, crowds: Record<string, Crowd>): Near[] =>
+  nearbyFun(place, 20).filter((n) => n.km <= 4 && crowds[slugOf(n.place)]).map((n) => ({ slug: slugOf(n.place), name: shortName(n.place), km: n.km }));
 
 /** 같은 시각에 단계도 낮고 사람 수도 더 적은 가까운 곳 하나. 여유로운 곳을 먼저, 없으면 보통인 곳을 고른다. */
 export function calmerNear(near: Near[], crowds: Record<string, Crowd>, at: number | null, here: Range & { level: Level }) {
