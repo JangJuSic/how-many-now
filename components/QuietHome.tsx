@@ -60,12 +60,12 @@ export async function QuietHome({ home }: { /** 첫 화면에서는 센 결과�
   const worst = steps.reduce<number | null>((a, at) => (notCalm(at) > notCalm(a) ? at : a), null);
   const known = levelsAt(worst).length;
   const calm = known - notCalm(worst);
-  const Title = home ? 'h1' : 'h2';
+  const timed = withTime(found!.said);
   return (
     <>
       <Quiet home={home} air={(await getAir(scenes.slice(0, 1)))[scenes[0].slug]} scenes={scenes} crowds={crowds} news={newsOf(found!)} sources={<Sources slugs={places.map((p) => p.ask)} />} worst={worst} headline={
-        <Title><span>AI가 조용하다던 {known}곳 중</span> <span>{worst === null ? '지금' : `${hour(worst).replace(' ', '\u00a0')}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</span></Title>
-      } said={`AI가 조용하다고 쓴 문장 ${found!.said.length}개 가운데 언제 가라고 말한 것은 ${withTime(found!.said)}개예요.`} />
+        <h2><span>AI가 조용하다던 {known}곳 중</span> <span>{worst === null ? '지금' : `${hour(worst).replace(' ', '\u00a0')}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</span></h2>
+      } />
       <details className="wrap fold">
         <summary>이렇게 셌어요</summary>
         <p>
@@ -74,6 +74,12 @@ export async function QuietHome({ home }: { /** 첫 화면에서는 센 결과�
         </p>
         <p className="more">GenRank.com 장소 정보: {places.map((p) => p.entityUrl && <span key={p.slug}><a className="src" href={p.entityUrl}>{p.name}</a> </span>)}</p>
       </details>
+      {home && (
+        <section className="wrap list">
+          <h2>{timed * 5 < found!.said.length ? '언제 가면 되는지는 AI가 거의 말하지 않아요' : '붐비는 때만 비켜 가요'}</h2>
+          <p>AI들의 답 {found!.answers.toLocaleString('ko-KR')}개에서 조용하거나 여유롭다고 쓴 문장 <b>{found!.said.length}개</b> 중 언제 가라고 말한 것은 <b>{timed}개</b>예요.</p>
+        </section>
+      )}
     </>
   );
 }

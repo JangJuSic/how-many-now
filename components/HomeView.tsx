@@ -25,7 +25,7 @@ function Body({ board, path, trip }: Props & { board: Board }) {
   }));
   return (
     <>
-      <Screens board={board} now={<Suspense fallback={<p>AI 답과 사람 수를 불러오고 있어요.</p>}><QuietHome home /></Suspense>} first={first} spot={spot} trip={trip} />
+      <Screens board={board} now={<><h1>{SITE_NAME}</h1><p>데이트나 가족 외출 전, 감기나 미세먼지, 날씨가 걱정된다면 덜 붐비는 시각과 공기, 날씨를 확인하세요.</p><Suspense fallback={<p>AI 답과 사람 수를 불러오고 있어요.</p>}><QuietHome home /></Suspense></>} first={first} spot={spot} trip={trip} />
       {!board.state && <Meetings crowds={crowds} now={board.now} />}
     </>
   );

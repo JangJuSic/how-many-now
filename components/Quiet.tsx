@@ -10,7 +10,7 @@ const LEVEL_CLASS = { 여유: 'l0', 보통: 'l1', '약간 붐빔': 'l2', 붐빔:
 /** 표에 먼저 보이는 줄 수 */
 const SHORT = 6;
 
-export function Quiet({ home, scenes, crowds, news, worst, headline, said, air, sources }: { home?: boolean; /** 언제 가라는 말까지 한 문장의 수 */ said: string; scenes: Scene[]; crowds: Record<string, Crowd>; news: string; /** 곳 수를 센 답의 GenRank 질문 */ sources: ReactNode; /** 가장 많은 곳이 붐비는 시각 */ worst: number | null; headline: ReactNode; /** 처음 보이는 곳의 지금 먼지와 날씨 */ air?: Air }) {
+export function Quiet({ home, scenes, crowds, news, worst, headline, air, sources }: { home?: boolean; scenes: Scene[]; crowds: Record<string, Crowd>; news: string; /** 곳 수를 센 답의 GenRank 질문 */ sources: ReactNode; /** 가장 많은 곳이 붐비는 시각 */ worst: number | null; headline: ReactNode; /** 처음 보이는 곳의 지금 먼지와 날씨 */ air?: Air }) {
   const [i, setI] = useState(0);
   const [all, setAll] = useState(false);
   const top = useRef<HTMLDivElement>(null);
@@ -20,17 +20,16 @@ export function Quiet({ home, scenes, crowds, news, worst, headline, said, air, 
   };
   // 표에는 사람 수를 재는 구역마다 한 줄만 둔다. 위의 곳 수와 같다.
   const firsts = scenes.map((s, n) => ({ s, n })).filter(({ s }, n, all) => all.findIndex((x) => x.s.slug === s.slug) === n);
+  const notes = <><p className="news">{home && '장소를 누르면 그림이 그곳으로 바뀌어요. '}{news}</p><p className="news">{sources}</p></>;
   return (
     <div className={home ? 'nowhome' : undefined}>
       {home && headline}
       <div className="wrap" ref={top}>
-        <Stage key={scenes[i].id} scene={scenes[i]} crowds={crowds} air={i === 0 ? air : undefined} onNext={() => show((i + 1) % scenes.length)} />
+        <Stage first={home} key={scenes[i].id} scene={scenes[i]} crowds={crowds} air={i === 0 ? air : undefined} onNext={() => show((i + 1) % scenes.length)} />
       </div>
       <section className="wrap list">
         {!home && headline}
-        <p className="fact">{said}</p>
-        <p className="news">{news}</p>
-        <p className="news">{sources}</p>
+        {!home && notes}
         <table className="places">
           <thead><tr><th scope="col">장소</th><th scope="col">지금<small>{clock(firsts[0].s.crowd.at)}</small></th><th scope="col">{worst === null ? '예측' : hour(worst)}<small>예측</small></th></tr></thead>
           <tbody>
@@ -50,6 +49,7 @@ export function Quiet({ home, scenes, crowds, news, worst, headline, said, air, 
           </tbody>
         </table>
         {!all && firsts.length > SHORT && <button type="button" className="plain" onClick={() => setAll(true)}>{firsts.length}곳 모두 보기</button>}
+        {home && notes}
       </section>
     </div>
   );

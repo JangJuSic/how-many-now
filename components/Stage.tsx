@@ -43,7 +43,7 @@ const when = (at: number | null) => (at === null ? '지금' : hour(at));
 const to = (at: number | null) => (at === null ? '지금으로' : `${hour(at)}로`);
 
 /** AI의 말을 그 시각의 사람들이 덮는다. 누르면 한 시간씩 지나가고, 여유로운 때에 말이 읽힌다. */
-export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; crowds: Record<string, Crowd>; /** 서버가 먼저 받아 둔 먼지와 날씨 */ air?: Air; onNext: () => void }) {
+export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 화면에서는 말과 사람만 보인다. 언제부터 맞는지는 그림을 넘겨 보며 안다. */ first?: boolean; scene: Scene; crowds: Record<string, Crowd>; /** 서버가 먼저 받아 둔 먼지와 날씨 */ air?: Air; onNext: () => void }) {
   const { crowd } = scene;
   const steps = useMemo(() => stepsOf(crowd), [crowd]);
   const [step, setStep] = useState(0);
@@ -119,16 +119,20 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
     <article className="stage">
       <header>
         <h2>{scene.name}{doors.state === 'closed' && <small> {at === null ? '지금' : hour(at)} 문 닫음 ({doors.dayOff ? '이날 쉬어요' : sayHours(doors)})</small>}</h2>
-        <p>출처: <a className="src" href={scene.questionUrl}>GenRank.com “{scene.source}” 질문</a> <span className="wk">({scene.week})</span></p>
-        <p className="told">AI의 말 “{phrase.words.join(' ')}{phrase.cut && '…'}”</p>
-        <p className="when"><span>{claim[0]}</span> <span>{claim[1]}</span></p>
+        <p>{first && 'AI의 말 '}출처: <a className="src" href={scene.questionUrl}>GenRank.com “{scene.source}” 질문</a> <span className="wk">({scene.week})</span></p>
+        {!first && (
+          <>
+            <p className="told">AI의 말 “{phrase.words.join(' ')}{phrase.cut && '…'}”</p>
+            <p className="when"><span>{claim[0]}</span> <span>{claim[1]}</span></p>
+          </>
+        )}
       </header>
       <div className="floor">
         <Says text={scene.text} word={scene.word} crowd={crowd} at={at} />
         {steps.length > 1 && (
           <>
             <button type="button" className="next" onClick={() => go(next)}>
-              <span>{previewing ? '시간을 미리 돌려 보는 중' : `${to(steps[next])}${next ? ' ›' : ''}`}</span>
+              <span>{previewing ? '시간을 미리 돌려 보는 중' : `${first && !touched ? '눌러서 ' : ''}${to(steps[next])}${next ? ' ›' : ''}`}</span>
             </button>
             {step > 0 && !previewing && <button type="button" className="prev" onClick={() => go(step - 1)}><span>‹ {to(steps[step - 1])}</span></button>}
           </>
@@ -147,7 +151,7 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
         </p>
       )}
 
-      {claim[2] && <p className="tally">{claim[2]}</p>}
+      {!first && claim[2] && <p className="tally">{claim[2]}</p>}
       {steps.length > 1 && (
         <div className="bars mini" role="group" aria-label="시각 고르기">
           {steps.map((s, i) => {
@@ -173,11 +177,11 @@ export function Stage({ scene, crowds, air: given, onNext }: { scene: Scene; cro
             {at === null ? '지금 여유롭다고 보내기' : `${hour(at)}로 보내기`}
           </Share>
         ) : calmStep >= 0 ? (
-          <button type="button" onClick={() => { setTouched(true); setGoal(calmStep); }}>{calmStep === 0 ? '여유로운 지금 보기' : `여유로운 ${hour(steps[calmStep]!)} 보기`}</button>
+          <button type="button" onClick={() => { setTouched(true); setGoal(calmStep); }}>{calmStep === 0 ? '사람들이 비켜난 지금으로' : `사람들이 비켜나는 ${hour(steps[calmStep]!)}로`}</button>
         ) : (
           <button type="button" onClick={onNext}>오늘은 여유로운 때가 없어요. 다른 곳 보기</button>
         )}
-        {remind !== null && (
+        {remind !== null && (calm || !first) && (
           <a
             aria-label={`${hour(remind)} 1시간 전 알림 받기`} href={`/alarm/${encodeURIComponent(scene.slug)}?at=${remind}`} download="plan.ics"
             onClick={() => { if (!meetings.has(scene.slug, remind)) meetings.toggle({ slug: scene.slug, name: scene.name, at: remind, seen: then.min || then.max, level: then.level }); }}
