@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { askedShort, askedText, entityUrl, newsOf, questionUrl, weekName } from '../lib/answers.ts';
+import { askedShort, askedText, entityUrl, newsOf, questionUrl, weekName, withTime } from '../lib/answers.ts';
 import { crowdAt, hour, levelRank, type Crowd } from '../lib/crowd.ts';
 import { doorsAt } from '../lib/doors.ts';
 import { isBusy } from '../lib/findings.ts';
@@ -18,7 +18,7 @@ const peakOf = (crowd: Crowd) =>
 
 const shutNow = (s: { name: string; crowd: Crowd }) => doorsAt(s.name, s.crowd.at).state === 'closed';
 
-export async function QuietHome() {
+export async function QuietHome({ home }: { /** 첫 화면에서는 센 결과를 맨 위에 둔다 */ home?: boolean } = {}) {
   const [found, spots] = await Promise.all([getSaid(), getMap()]);
   const crowds: Record<string, Crowd> = Object.fromEntries(spots.map((s) => [s.slug, s.crowd]));
   const scenes = (found?.said ?? [])
@@ -60,11 +60,12 @@ export async function QuietHome() {
   const worst = steps.reduce<number | null>((a, at) => (notCalm(at) > notCalm(a) ? at : a), null);
   const known = levelsAt(worst).length;
   const calm = known - notCalm(worst);
+  const Title = home ? 'h1' : 'h2';
   return (
     <>
-      <Quiet air={(await getAir(scenes.slice(0, 1)))[scenes[0].slug]} scenes={scenes} crowds={crowds} news={newsOf(found!)} sources={<Sources slugs={places.map((p) => p.ask)} />} worst={worst} headline={
-        <h2><span>AI가 조용하다던 {known}곳 중</span> <span>{worst === null ? '지금' : `${hour(worst).replace(' ', '\u00a0')}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</span></h2>
-      } />
+      <Quiet home={home} air={(await getAir(scenes.slice(0, 1)))[scenes[0].slug]} scenes={scenes} crowds={crowds} news={newsOf(found!)} sources={<Sources slugs={places.map((p) => p.ask)} />} worst={worst} headline={
+        <Title><span>AI가 조용하다던 {known}곳 중</span> <span>{worst === null ? '지금' : `${hour(worst).replace(' ', '\u00a0')}에`} 여유로운 곳은 {calm ? `${calm}곳` : '없어요'}</span></Title>
+      } said={`AI가 조용하다고 쓴 문장 ${found!.said.length}개 가운데 언제 가라고 말한 것은 ${withTime(found!.said)}개예요.`} />
       <details className="wrap fold">
         <summary>이렇게 셌어요</summary>
         <p>

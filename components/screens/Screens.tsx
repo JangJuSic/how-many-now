@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Air } from '../../lib/air.ts';
 import { firstLook, firstTrip, fitTrip, leadOf, moveVisit, sayAt, type At, type Board, type Visit } from '../../lib/board.ts';
 import { josa } from '../../lib/paper.ts';
@@ -20,8 +20,8 @@ const screenIn = (hash: string) => SCREENS.find((s) => `#${s.key}` === hash)?.ke
 
 type Asking = { kind: 'time'; name: string; at: At; done: (at: At) => void } | { kind: 'place'; ask: Parameters<App['askPlace']>[0] };
 
-/** 정정 기사, 안내판, 사람들, 이동 순서. 고른 장소와 담은 세 곳을 함께 쓴다. */
-export function Screens({ board, first, spot: given, trip: received }: { board: Board; first: ScreenKey; /** 주소에 있는 장소 */ spot?: string; /** 받은 순서 */ trip?: Visit[] }) {
+/** 지금, 안내판, 사람들, 이동 순서, 정정 기사. 고른 장소와 담은 세 곳을 함께 쓴다. */
+export function Screens({ board, now, first, spot: given, trip: received }: { board: Board; /** 서버가 그린 ‘지금’ 화면 */ now: ReactNode; first: ScreenKey; /** 주소에 있는 장소 */ spot?: string; /** 받은 순서 */ trip?: Visit[] }) {
   const router = useRouter();
   const [screen, setScreen] = useState(first);
   const [seen, setSeen] = useState<ScreenKey[]>([first]);
@@ -85,7 +85,7 @@ export function Screens({ board, first, spot: given, trip: received }: { board: 
     askTime: (n, at, done) => setAsking({ kind: 'time', name: n, at, done }),
     askPlace: (ask) => setAsking({ kind: 'place', ask }),
   };
-  const views = { board: <BoardScreen app={app} />, crowd: <CrowdScreen app={app} />, paper: <PaperScreen app={app} />, route: <RouteScreen app={app} /> };
+  const views = { now: <div className={css.in}>{now}</div>, board: <BoardScreen app={app} />, crowd: <CrowdScreen app={app} />, paper: <PaperScreen app={app} />, route: <RouteScreen app={app} /> };
   return (
     <div className={css.app} data-screen={screen}>
       <nav className={css.tabs} aria-label="화면 고르기">

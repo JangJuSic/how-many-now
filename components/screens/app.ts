@@ -3,16 +3,17 @@ import type { At, Board, Visit } from '../../lib/board.ts';
 import type { Spot } from '../../lib/spots.ts';
 
 export const SCREENS = [
-  { key: 'paper', name: '정정 기사' },
+  { key: 'now', name: '지금' },
   { key: 'board', name: '안내판' },
   { key: 'crowd', name: '사람들' },
   { key: 'route', name: '이동 순서' },
+  { key: 'paper', name: '정정 기사' },
 ] as const;
 export type ScreenKey = (typeof SCREENS)[number]['key'];
 /** 처음 여는 화면. 다른 화면으로 바꾸려면 여기만 고친다. */
-export const FIRST_SCREEN: ScreenKey = 'paper';
+export const FIRST_SCREEN: ScreenKey = 'now';
 
-/** 네 화면이 함께 쓰는 자료와 할 일 */
+/** 화면들이 함께 쓰는 자료와 할 일 */
 export type App = {
   board: Board;
   airs: Record<string, Air>;

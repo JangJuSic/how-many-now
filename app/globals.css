@@ -226,7 +226,7 @@ ul { list-style: none; margin: 0; padding: 0; }
 .answer { font-size: 15px; line-height: 1.5; }
 .answer span { font-size: 13px; color: var(--soft); }
 .answer mark { font-weight: 800; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.floor { position: relative; border-block: 1px solid var(--line); background: #fff; user-select: none; -webkit-user-select: none; }
+.floor { position: relative; isolation: isolate; border-block: 1px solid var(--line); background: #fff; user-select: none; -webkit-user-select: none; }
 /* AI의 말과 그 위에 서는 사람. 크기는 모두 그림 너비에 맞춰 함께 커진다. */
 .says { container-type: inline-size; position: relative; aspect-ratio: 1; overflow: hidden; display: grid; place-items: center; }
 .says p { font-weight: 800; letter-spacing: -.04em; text-align: center; white-space: nowrap; }
@@ -472,3 +472,12 @@ select {
 .strip { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; padding-block: 9px 8px; padding-inline: 16px; font-size: 13px; letter-spacing: -.03em; color: var(--soft); }
 .strip b { font-size: 15px; font-weight: 800; color: var(--ink); }
 .strip a { text-decoration: none; }
+
+/* 첫 화면의 ‘지금’. 그림이 화면 양 끝까지 닿는다. */
+.nowhome { display: grid; gap: 12px; }
+.nowhome > h1 { font-size: clamp(22px, 6.4vw, 27px); line-height: 1.28; font-weight: 800; letter-spacing: -.03em; }
+.nowhome > h1 span { display: inline-block; }
+.nowhome > .wrap { padding-inline: 0; }
+@media (max-width: 640px) {
+  .nowhome .stage { margin: 0 -16px; border-inline: 0; border-radius: 0; }
+}

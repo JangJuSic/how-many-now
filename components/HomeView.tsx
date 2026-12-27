@@ -7,6 +7,7 @@ import { SITE_NAME } from '../lib/site.ts';
 import { spotOf } from '../lib/spots.ts';
 import { Foot } from './Foot.tsx';
 import { Meetings } from './Meetings.tsx';
+import { QuietHome } from './QuietHome.tsx';
 import { FIRST_SCREEN, type ScreenKey } from './screens/app.ts';
 import { Screens } from './screens/Screens.tsx';
 
@@ -24,7 +25,7 @@ function Body({ board, path, trip }: Props & { board: Board }) {
   }));
   return (
     <>
-      <Screens board={board} first={first} spot={spot} trip={trip} />
+      <Screens board={board} now={<Suspense fallback={<p>AI 답과 사람 수를 불러오고 있어요.</p>}><QuietHome home /></Suspense>} first={first} spot={spot} trip={trip} />
       {!board.state && <Meetings crowds={crowds} now={board.now} />}
     </>
   );
