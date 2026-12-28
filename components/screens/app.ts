@@ -4,6 +4,7 @@ import type { Spot } from '../../lib/spots.ts';
 
 export const SCREENS = [
   { key: 'now', name: '지금' },
+  { key: 'leave', name: '나설 때' },
   { key: 'board', name: '안내판' },
   { key: 'crowd', name: '사람들' },
   { key: 'route', name: '이동 순서' },

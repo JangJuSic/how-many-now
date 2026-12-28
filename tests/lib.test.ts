@@ -17,6 +17,8 @@ import { airOf, skyAt } from '../lib/air.ts';
 import { alarmFile } from '../lib/alarm.ts';
 import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor, whenTrue } from '../lib/stage.ts';
+import { dustAt, readDusts } from '../lib/dust.ts';
+import { adviceOf, legsOf } from '../lib/leave.ts';
 import { byClarity, claimOf, clip, josa, report, tellAi } from '../lib/paper.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
@@ -536,4 +538,28 @@ test('사람 수가 하나도 없어도 화면의 자료를 만든다', () => {
   assert.deepEqual(firstTrip(board), []);
   assert.deepEqual(findingOf(board), { all: 0, busy: 0 });
   assert.equal(signOf(board, spotOf('경복궁')!, 0).big, '모름');
+});
+
+test('나설 때는 여유로울 때 도착하는 마지막 시각을 말한다', () => {
+  const say = (now: string, line: string, ride: 30 | 60, name = '연남동') => {
+    const legs = legsOf(boardAt(now, { [name]: line }), spotOf(name)!, ride);
+    const a = adviceOf(legs);
+    return a && [a.kind, a.leg.leave && clock(a.leg.leave), clock(a.leg.arrive)];
+  };
+  // 9시부터 11시까지 여유, 12시부터 붐빔
+  assert.deepEqual(say('08:10', '0000333', 60), ['until', '오전 10:00', '오전 11:00']);
+  assert.deepEqual(say('08:10', '0000333', 30), ['until', '오전 10:30', '오전 11:00']);
+  assert.deepEqual(say('08:10', '0033333', 60), ['until', 0, '오전 9:10']);
+  assert.deepEqual(say('08:10', '3330000', 60), ['from', '오전 10:00', '오전 11:00']);
+  assert.deepEqual(say('08:10', '3323333', 60), ['least', '오전 9:00', '오전 10:00']);
+  assert.equal(say('08:10', '0000000', 60)?.[0], 'any');
+});
+
+test('먼지 예보는 그 시각 것만 쓰고, 빠진 값은 지어내지 않는다', () => {
+  const t = at('09:00') / 1000;
+  const dusts = readDusts({ hourly: { time: [t, t + 3600, t + 7200], pm10: [30.4, 81, null], pm2_5: [15.6, 76, 3] } });
+  assert.deepEqual(dustAt(dusts, at('09:30')), { dust: { label: '좋음', value: 30 }, fine: { label: '보통', value: 16 } });
+  assert.deepEqual(dustAt(dusts, at('10:00')), { dust: { label: '나쁨', value: 81 }, fine: { label: '매우 나쁨', value: 76 } });
+  assert.equal(dustAt(dusts, at('11:00')), undefined);
+  assert.deepEqual(readDusts({ error: true }), []);
 });

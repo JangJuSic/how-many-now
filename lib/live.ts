@@ -4,7 +4,7 @@ import { askedShort, askedText, entityUrl, newsOf, questionUrl, weekName, type S
 import { crowdOf, firstTrip, packCrowds, storyOf, type Board, type Told } from './board.ts';
 import { byClarity, claimOf } from './paper.ts';
 import { getSaid } from './said.ts';
-import { getAirs, getCrowds } from './seoul.ts';
+import { getAirs, getCrowds, getDusts } from './seoul.ts';
 import { SPOTS, spotByPath, spotOf, spotSaid, type Spot } from './spots.ts';
 
 /** 기다릴 수 있는 만큼만 기다린다. 늦거나 실패하면 undefined */
@@ -31,6 +31,7 @@ const getTold = cache(async (): Promise<Pick<Board, 'told' | 'news'>> => {
 /** 네 화면의 자료. 날씨는 늦으면 두고 간다. 화면이 열린 뒤 /skies에서 받는다. */
 export const getBoard = cache(async (): Promise<Board> => {
   const airs = getAirs();
+  const dusts = within(getDusts(), 1500);
   const [{ told, news }, crowds] = await Promise.all([getTold(), getCrowds()]);
   const now = Date.now();
   const board: Board = { now, ...packCrowds(crowds, now), airs: {}, told, news, state: Object.keys(crowds).length ? undefined : 'down' };
@@ -40,6 +41,8 @@ export const getBoard = cache(async (): Promise<Board> => {
     const { slug } = spotOf(name)!;
     if (ready[slug]) board.airs[slug] = ready[slug];
   }
+  // 먼지 예보는 볼 시각의 것만 보낸다.
+  board.dusts = (await dusts)?.filter(([t]) => t > now - 3600e3 && t < now + 15 * 3600e3);
   return board;
 });
 

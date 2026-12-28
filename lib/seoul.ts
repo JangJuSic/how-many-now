@@ -2,6 +2,7 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { airOf, type Air } from './air.ts';
 import { MAX_AGE_MS, parseCrowd, parseLive, type Crowd, type LiveResult } from './crowd.ts';
+import { readDusts, type Dusts } from './dust.ts';
 import { PLACES, type Place } from './places.ts';
 import { slugOf } from './search.ts';
 
@@ -119,3 +120,25 @@ export const getAirs = async (): Promise<Record<string, Air>> => loadAirs();
 const FUN = new Set(PLACES.filter((p) => p.fun).map(slugOf));
 /** 놀러 가는 곳만의 값 */
 export const getMap = async (): Promise<Spot[]> => Object.entries(await getCrowds()).flatMap(([slug, crowd]) => (FUN.has(slug) ? [{ slug, crowd }] : []));
+
+const AIR_BASE = process.env.AIR_API_BASE ?? 'https://air-quality-api.open-meteo.com';
+/** 서울시 자료에는 먼지 예보가 없다. 예보 한 칸이 서울보다 넓어서 시청 자리 한 곳만 받는다. */
+const loadDusts = unstable_cache(
+  async (): Promise<Dusts> => {
+    const res = await fetch(`${AIR_BASE}/v1/air-quality?latitude=37.5665&longitude=126.978&hourly=pm10,pm2_5&timeformat=unixtime&past_days=1&forecast_days=3`, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`먼지 예보 응답 ${res.status}`);
+    const dusts = readDusts(await res.json());
+    if (!dusts.length) throw new Error('먼지 예보가 비어 있음');
+    return dusts;
+  },
+  ['dusts-1'],
+  { revalidate: 3600 },
+);
+export async function getDusts(): Promise<Dusts> {
+  try {
+    return await loadDusts();
+  } catch (e) {
+    report('먼지 예보', e);
+    return [];
+  }
+}

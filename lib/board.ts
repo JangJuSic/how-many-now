@@ -1,5 +1,6 @@
 import { AGES, crowdAt, hour, LEVELS, levelRank, type Crowd, type Level, type Range } from './crowd.ts';
 import type { Air } from './air.ts';
+import type { Dusts } from './dust.ts';
 import { doorsAt } from './doors.ts';
 import { firstTimes } from './flow.ts';
 import { report } from './paper.ts';
@@ -23,6 +24,8 @@ export type Board = {
   zones: Record<string, [string, number[], number[], number[]?]>;
   airs: Record<string, Air>;
   told: Record<string, Told>;
+  /** 시각별 먼지 예보. 못 받으면 없다. */
+  dusts?: Dusts;
   /** AI의 말을 언제 새로 받았는지 */
   news?: string;
   /** 사람 수가 아직 안 왔거나(waiting) 못 받았을 때(down) */

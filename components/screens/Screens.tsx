@@ -10,6 +10,7 @@ import { SCREENS, type App, type ScreenKey } from './app.ts';
 import { AppContext } from './context.ts';
 import { BoardScreen } from './BoardScreen.tsx';
 import { CrowdScreen } from './CrowdScreen.tsx';
+import { LeaveScreen } from './LeaveScreen.tsx';
 import { PaperScreen } from './PaperScreen.tsx';
 import { RouteScreen } from './RouteScreen.tsx';
 import { PlaceSheet, TimeSheet } from './Sheets.tsx';
@@ -21,7 +22,7 @@ const screenIn = (hash: string) => SCREENS.find((s) => `#${s.key}` === hash)?.ke
 
 type Asking = { kind: 'time'; name: string; at: At; done: (at: At) => void } | { kind: 'place'; ask: Parameters<App['askPlace']>[0] };
 
-/** 지금, 안내판, 사람들, 이동 순서, 정정 기사. 고른 장소와 담은 세 곳을 함께 쓴다. */
+/** 지금, 나설 때, 안내판, 사람들, 이동 순서, 정정 기사. 고른 장소와 담은 세 곳을 함께 쓴다. */
 export function Screens({ board, now, first, spot: given, trip: received }: { board: Board; /** 서버가 그린 ‘지금’ 화면 */ now: ReactNode; first: ScreenKey; /** 주소에 있는 장소 */ spot?: string; /** 받은 순서 */ trip?: Visit[] }) {
   const router = useRouter();
   const [screen, setScreen] = useState(first);
@@ -86,7 +87,7 @@ export function Screens({ board, now, first, spot: given, trip: received }: { bo
     askTime: (n, at, done) => setAsking({ kind: 'time', name: n, at, done }),
     askPlace: (ask) => setAsking({ kind: 'place', ask }),
   };
-  const views = { now: <AppContext value={app}><div className={css.in}>{now}</div></AppContext>, board: <BoardScreen app={app} />, crowd: <CrowdScreen app={app} />, paper: <PaperScreen app={app} />, route: <RouteScreen app={app} /> };
+  const views = { now: <AppContext value={app}><div className={css.in}>{now}</div></AppContext>, leave: <LeaveScreen app={app} />, board: <BoardScreen app={app} />, crowd: <CrowdScreen app={app} />, paper: <PaperScreen app={app} />, route: <RouteScreen app={app} /> };
   return (
     <div className={css.app} data-screen={screen}>
       <nav className={css.tabs} aria-label="화면 고르기">
