@@ -7,10 +7,12 @@ import { doorsAt, sayHours } from '../lib/doors.ts';
 import { about, clock, crowdAt, hour, shortHour, type Crowd } from '../lib/crowd.ts';
 import { overText, phraseIn, signFor, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, type Near, nextCalm, stepsOf, whenTrue } from '../lib/stage.ts';
+import { pairOf } from '../lib/seek.ts';
 import { useMeetings } from './promises.ts';
 import { Picture } from './Picture.tsx';
 import { Said } from './Said.tsx';
 import { Scene as Says } from './Scene.tsx';
+import { Seek } from './Seek.tsx';
 import { Share } from './Share.tsx';
 import { mapUrl } from './Why.tsx';
 
@@ -93,6 +95,10 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
     return () => clearTimeout(timer);
   }, [goal, step]);
 
+  /** 사람들 속에서 일행을 찾아볼 두 시각. 견줄 만하지 않으면 없다. */
+  const pair = useMemo(() => pairOf(crowd, door), [crowd, door]);
+  const [seeking, setSeeking] = useState(false);
+
   const at = steps[step];
   const value = crowdAt(crowd, at)!;
   const phrase = useMemo(() => phraseIn(scene.text, scene.word), [scene.text, scene.word]);
@@ -133,8 +139,10 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
           </>
         )}
       </header>
-      <div className="floor">
+      {seeking && pair && <Seek name={scene.name} slug={scene.slug} text={scene.text} word={scene.word} crowd={crowd} pair={pair} onClose={() => setSeeking(false)} />}
+      <div className="floor" hidden={seeking}>
         <Says text={scene.text} word={scene.word} crowd={crowd} at={at} />
+        {pair && <button type="button" className="seek" onClick={() => { setTouched(true); setGoal(undefined); setSeeking(true); }}><span>일행 찾아보기</span></button>}
         {steps.length > 1 && (
           <>
             <button type="button" className="next" onClick={() => go(next)}>
@@ -145,7 +153,7 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
         )}
       </div>
 
-      <dl className="reading" aria-live="polite">
+      <dl className="reading" aria-live="polite" hidden={seeking}>
         <div><dt>{at === null ? '지금' : '예측'}</dt><dd>{at === null ? clock(crowd.at) : hour(at)}</dd></div>
         <div><dt>{scene.name === scene.area ? '사람 수' : `${scene.area} 일대`}</dt><dd>{about(value)}</dd></div>
         <div className={LEVEL_CLASS[value.level]}><dt>붐비는 정도</dt><dd>{value.level}</dd></div>
@@ -158,7 +166,7 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
       )}
 
       {!first && claim[2] && <p className="tally">{claim[2]}</p>}
-      {steps.length > 1 && (
+      {!seeking && steps.length > 1 && (
         <div className="bars mini" role="group" aria-label="시각 고르기">
           {steps.map((s, i) => {
             const v = crowdAt(crowd, s)!;
@@ -172,7 +180,7 @@ export function Stage({ scene, crowds, air: given, onNext, first }: { /** 첫 �
         </div>
       )}
 
-      <div className="actions">
+      <div className="actions" hidden={seeking}>
         {calm ? (
           <Share
             path={`/place/${encodeURIComponent(scene.slug)}${query}`}

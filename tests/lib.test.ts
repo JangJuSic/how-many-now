@@ -15,8 +15,9 @@ import { collect, entityUrl, readWeek } from '../lib/answers.ts';
 import { DOOR_NAMES, doorsAt } from '../lib/doors.ts';
 import { airOf, skyAt } from '../lib/air.ts';
 import { alarmFile } from '../lib/alarm.ts';
-import { NOBODY, overText, phraseIn, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
+import { NOBODY, overText, phraseIn, SEAT_AT, seatsFor, signFor, stepAside, unitOf } from '../lib/cover.ts';
 import { calmAt, calmerNear, claimIn, figures, nextCalm, standing, stepsOf, unitFor, whenTrue } from '../lib/stage.ts';
+import { hideFriend, pairOf, touches, verdict } from '../lib/seek.ts';
 import { byClarity, claimOf, clip, josa, report, tellAi } from '../lib/paper.ts';
 
 const real = () => JSON.parse(readFileSync(new URL('./fixtures/gwanghwamun.json', import.meta.url), 'utf8'));
@@ -536,4 +537,33 @@ test('사람 수가 하나도 없어도 화면의 자료를 만든다', () => {
   assert.deepEqual(firstTrip(board), []);
   assert.deepEqual(findingOf(board), { all: 0, busy: 0 });
   assert.equal(signOf(board, spotOf('경복궁')!, 0).big, '모름');
+});
+
+test('일행 찾기는 낮에 문 연 때 가운데 가장 많은 때와 적은 때를 견준다', () => {
+  const day = (h: number) => Date.parse(`2026-12-28T${String(h).padStart(2, '0')}:00:00+09:00`);
+  const crowd = (counts: [number, number][]): Crowd => ({ level: '보통', min: 90, max: 100, at: day(4), forecast: counts.map(([h, max]) => ({ at: day(h), level: '보통', min: max - 10, max })) });
+  // 새벽 5시가 가장 적어도 만날 만한 때가 아니라 뺀다.
+  assert.deepEqual(pairOf(crowd([[5, 10], [9, 200], [14, 900], [16, 500]]), '연남동'), { busy: day(14), calm: day(9) });
+  assert.equal(pairOf(crowd([[9, 800], [14, 900]]), '연남동'), undefined);
+  // 경복궁은 9시에 연다. 8시는 견주지 않는다.
+  assert.deepEqual(pairOf(crowd([[8, 100], [9, 200], [14, 900]]), '경복궁'), { busy: day(14), calm: day(9) });
+});
+
+test('일행은 한 명뿐이고 얼굴이 가려지지 않으며, 사람 수는 자료 그대로다', () => {
+  let seed = 1;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (const count of [1, 6, 40, 120, 225]) for (let n = 0; n < 200; n++) {
+    const { people, friend } = hideFriend(count, random);
+    assert.equal(people.length, count);
+    assert.deepEqual(people.filter((p) => p.hat && p.scarf).map((p) => p.seat), [friend]);
+    const at = SEAT_AT[friend];
+    assert.ok(touches(friend, at.x, at.y - 6) && !touches(friend, at.x + 20, at.y));
+    assert.ok(!people.some((p) => { const s = SEAT_AT[p.seat]; return s.y > at.y && s.y - 12.4 < at.y - 7 && Math.abs(s.x - at.x) < 4; }) || count === 1, `${count}`);
+  }
+});
+
+test('걸린 시간이 거꾸로 나와도 나온 대로 말한다', () => {
+  assert.equal(verdict(6000, 1500, '오전 9시'), '오전 9시에는 4.0배 빨리 찾았어요');
+  assert.equal(verdict(1000, 3000, '오전 9시'), '이번에는 오전 9시가 더 오래 걸렸어요');
+  assert.equal(verdict(2000, 2050, '오전 9시'), '이번에는 둘이 비슷했어요');
 });
