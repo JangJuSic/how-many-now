@@ -23,21 +23,22 @@ export function legsOf(board: Board, spot: Spot, ride: Ride): Leg[] {
 export type Advice = { leg: Leg; kind: /** 이때까지는 */ 'until' | /** 이때부터 */ 'from' | /** 언제든 */ 'any' | /** 여유로운 때가 없음 */ 'least' };
 
 /** 만날 만한 시각. 새벽에 도착하라고 하지 않는다. */
-const daytime = (ms: number) => { const h = new Date(ms + 9 * HOUR).getUTCHours(); return h >= 8 && h <= 21; };
+const daytime = (ms: number) => { const h = new Date(ms + 9 * HOUR).getUTCHours(); return h >= 8; };
 
-/** 언제 나서면 여유로울 때 도착하는지. 처음 나오는 여유로운 때를 고르고, 그때가 끝나기 전 마지막 시각을 말한다. */
+/** 언제 나서면 여유로울 때 도착하는지. 처음부터 여유로우면 그때가 끝나기 전 마지막 시각을, 아니면 처음 여유로워지는 시각을 말한다. */
 export function adviceOf(legs: Leg[]): Advice | undefined {
   const open = legs.filter((l) => !l.shut && l.value);
   const day = open.filter((l) => daytime(l.arrive));
-  const list = day.length ? day : open;
-  if (!list.length) return undefined;
   const calm = (l?: Leg) => l?.value?.level === '여유';
+  // 표에 여유로운 줄이 있는데 없다고 말하지 않게, 낮에 없으면 새벽까지 본다.
+  const list = day.some(calm) || (day.length && !open.some(calm)) ? day : open;
+  if (!list.length) return undefined;
   const from = list.findIndex(calm);
   if (from < 0) {
     const cost = (l: Leg) => levelRank(l.value!.level) * 1e9 + l.value!.max;
     return { kind: 'least', leg: list.reduce((a, b) => (cost(b) < cost(a) ? b : a)) };
   }
   const end = list.findIndex((l, i) => i > from && !calm(l));
-  if (end >= 0) return { kind: 'until', leg: list[end - 1] };
+  if (end >= 0 && !from) return { kind: 'until', leg: list[end - 1] };
   return { kind: from ? 'from' : 'any', leg: list[from] };
 }
